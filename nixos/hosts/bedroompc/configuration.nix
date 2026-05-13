@@ -4,7 +4,7 @@
   networking.hostName = "bedroompc";
 
   imports = [
-    #./luks-tpm-autounlock.nix
+    ./luks-tpm-autounlock.nix
     ../../modules/htpc.nix
   ];
 }
