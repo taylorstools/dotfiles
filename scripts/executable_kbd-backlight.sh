@@ -73,20 +73,22 @@ if [[ "$ACTION" == "get" ]]; then
     exit 0
 fi
 
-# If cycling, figure out the next step
-if [[ "$ACTION" == "cycle" ]]; then
-    CURRENT=$(brightnessctl -m -d "$DEVICE" info | cut -d, -f4 | tr -d '%') || exit 1
+# Work in raw levels, not percentages: brightnessctl rounds a percentage to
+# the nearest level, and with only 3 levels (the PX13) 34% lands back on
+# level 1, so cycling by percent stuck there for good.
+MAX=$(brightnessctl -d "$DEVICE" m) || exit 1
+(( MAX > 0 )) || exit 1
 
-    if (( CURRENT < 34 )); then
-        NEXT=34
-    elif (( CURRENT < 67 )); then
-        NEXT=67
-    elif (( CURRENT < 100 )); then
-        NEXT=100
-    else
-        NEXT=0
-    fi
+if [[ "$ACTION" == "cycle" ]]; then
+    # Four steps (off, 1/3, 2/3, full). Find the step nearest the current
+    # level and move to the next one, wrapping to off after full.
+    CURRENT=$(brightnessctl -d "$DEVICE" g) || exit 1
+    STEP=$(( (CURRENT * 3 + MAX / 2) / MAX ))
+    NEXT_STEP=$(( (STEP + 1) % 4 ))
+    RAW=$(( (NEXT_STEP * MAX + 1) / 3 ))
+else
+    RAW=$(( (NEXT * MAX + 50) / 100 ))
 fi
 
 # Apply brightness
-brightnessctl -q -d "$DEVICE" set "$NEXT%"
+brightnessctl -q -d "$DEVICE" set "$RAW"
