@@ -34,6 +34,16 @@ OPACITY_MIN             = 0.50
 OPACITY_MAX             = 1.00
 OPACITY_DEF             = 0.50
 
+# Logical px the overlay extends past each output edge (as negative layer-shell
+# margins). KWin sizes an edge-anchored layer surface from the output's
+# *rounded* logical geometry, so at a scale that doesn't divide the panel
+# evenly (3840 px at 270% = 1422.22 logical -> 1422 -> 3839.4 px) the surface
+# falls short of the panel and a bright sliver shows along the edge; linear
+# filtering of the fractionally scaled buffer adds a soft edge on top. Any
+# rounding loss is < 1 logical px and filtering < 1 device px, so 2 covers
+# every scale with room to spare. KWin applies the margins unclamped.
+EDGE_OVERSCAN = 2
+
 
 def write_pid_file() -> None:
     try:
@@ -73,7 +83,7 @@ class DimOverlay(Gtk.ApplicationWindow):
         for edge in (LayerShell.Edge.TOP, LayerShell.Edge.BOTTOM,
                      LayerShell.Edge.LEFT, LayerShell.Edge.RIGHT):
             LayerShell.set_anchor(self, edge, True)
-            LayerShell.set_margin(self, edge, 0)
+            LayerShell.set_margin(self, edge, -EDGE_OVERSCAN)
         LayerShell.set_keyboard_mode(self, LayerShell.KeyboardMode.NONE)
         LayerShell.set_exclusive_zone(self, -1)
 
