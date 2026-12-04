@@ -1,5 +1,8 @@
 [Applications][org.qbittorrent.qBittorrent]
 Seen=true
 
+[Services][donationmessage]
+ShowPopups=false
+
 [Services][xdg-desktop-portal-kde]
 ShowPopups=false
