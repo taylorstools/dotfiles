@@ -83,7 +83,7 @@ let
 
       ${pkgs.git}/bin/git -C "$DOTFILES" pull --rebase --autostash
 
-      # The wallpapers repo, as in the update alias. A failed pull doesn't
+      # The wallpapers repo, as in the update alias. A failed pull does not
       # fail the upgrade.
       WALLPAPERS="${userHome}/Wallpapers"
       if [ -d "$WALLPAPERS/.git" ]; then
