@@ -5,7 +5,7 @@
 # failure may end the loop: no `set -e`, every step checks for itself.
 set -uo pipefail
 
-mkdir -p "$HOME/.dotfiles/Wallpapers"
+mkdir -p "$HOME/Wallpapers/wallpapers"
 EFFECTSWALLPAPEROUTPUT="$HOME/.config/.EffectsWallpaper.png"
 # Written next to the output and renamed into place, so the drawer never
 # reads a half-written file.

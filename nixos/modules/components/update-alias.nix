@@ -36,6 +36,19 @@ let
       gum log --level info "Pulling latest dotfiles..."
       git -C "$DOTFILES" pull --rebase --autostash
 
+      # Wallpapers and the profile picture (users.nix) are in their own repo.
+      # Cloned here if missing, so a machine set up before the split gets it.
+      # A failure here is only a warning: it shouldn't stop the rebuild.
+      WALLPAPERS="$HOME/Wallpapers"
+      gum log --level info "Pulling latest wallpapers..."
+      if [ -d "$WALLPAPERS/.git" ]; then
+        git -C "$WALLPAPERS" pull --ff-only \
+          || gum log --level warn "Couldn't pull $WALLPAPERS"
+      else
+        git clone https://github.com/taylorstools/wallpapers "$WALLPAPERS" \
+          || gum log --level warn "Couldn't clone the wallpapers repo"
+      fi
+
       gum log --level info "Syncing per-host files from $ETC_NIXOS -> dotfiles..."
       for f in "''${SYNC_FILES[@]}"; do
         SRC="$ETC_NIXOS/$f"

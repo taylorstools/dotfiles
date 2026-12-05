@@ -9,6 +9,8 @@ fi
 
 REPO="https://github.com/taylorstools/dotfiles"
 DOTFILES_DIR="$HOME/.dotfiles"
+WALLPAPERS_REPO="https://github.com/taylorstools/wallpapers"
+WALLPAPERS_DIR="$HOME/Wallpapers"
 INSTALLER_DIR="/etc/nixos-installer"
 ETC_NIXOS="/etc/nixos"
 HOST=$(hostname)
@@ -49,6 +51,16 @@ if [ ! -d "$DOTFILES_DIR" ]; then
 else
   gum log --level warn "Dotfiles already exist, pulling latest..."
   git -C "$DOTFILES_DIR" pull --ff-only
+fi
+
+# Wallpapers and the profile picture live in their own repo, shared with
+# Windows.
+gum log --level info "Cloning wallpapers..."
+if [ ! -d "$WALLPAPERS_DIR" ]; then
+  git clone "$WALLPAPERS_REPO" "$WALLPAPERS_DIR"
+else
+  gum log --level warn "Wallpapers already exist, pulling latest..."
+  git -C "$WALLPAPERS_DIR" pull --ff-only
 fi
 
 if [ ! -d "$HOST_DIR" ]; then

@@ -135,6 +135,6 @@
     "wallpaperChangeAtStartup": true,
     "wallpaperChangeInterval": 15,
     "wallpaperFadeDuration": 500,
-    "wallpaperFolder": "/home/taylor/.dotfiles/Wallpapers",
+    "wallpaperFolder": "/home/taylor/Wallpapers/wallpapers",
     "windowsCommand": "$HOME/scripts/refind_boot-to-windows.sh"
 }

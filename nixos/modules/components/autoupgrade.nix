@@ -83,6 +83,15 @@ let
 
       ${pkgs.git}/bin/git -C "$DOTFILES" pull --rebase --autostash
 
+      # The wallpapers repo, as in the update alias. A failed pull doesn't
+      # fail the upgrade.
+      WALLPAPERS="${userHome}/Wallpapers"
+      if [ -d "$WALLPAPERS/.git" ]; then
+        ${pkgs.git}/bin/git -C "$WALLPAPERS" pull --ff-only || true
+      else
+        ${pkgs.git}/bin/git clone https://github.com/taylorstools/wallpapers "$WALLPAPERS" || true
+      fi
+
       for f in "''${SYNC_FILES[@]}"; do
         SRC="$ETC_NIXOS/$f"
         DST="$HOST_DIR/$f"

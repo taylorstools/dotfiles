@@ -3,7 +3,6 @@ icons{,/**}
 nixos{,/**}
 README.md
 refind{,/**}
-Wallpapers{,/**}
 
 
 # Never managed anywhere: secret stores, clipboard history and activity

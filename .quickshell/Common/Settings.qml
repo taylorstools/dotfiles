@@ -56,8 +56,8 @@ Singleton {
                 { "key": "p", "desc": "Power", "cmd": "qs ipc call powermenu toggle" }
             ],
             // Wallpaper, its folder, and the matugen scheme.
-            "wallpaperPath": Quickshell.env("HOME") + "/.dotfiles/Wallpapers/enlarge_1077194.png",
-            "wallpaperFolder": Quickshell.env("HOME") + "/.dotfiles/Wallpapers",
+            "wallpaperPath": Quickshell.env("HOME") + "/Wallpapers/wallpapers/enlarge_1077194.png",
+            "wallpaperFolder": Quickshell.env("HOME") + "/Wallpapers/wallpapers",
             "matugenScheme": "scheme-neutral",
             // Off: matugen builds the palette from the wallpaper's dominant
             // colour. On: from its most saturated one (closer to wallust).

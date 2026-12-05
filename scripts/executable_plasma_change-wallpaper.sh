@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Sets a random Plasma wallpaper from ~/.dotfiles/Wallpapers, never the one
+# Sets a random Plasma wallpaper from ~/Wallpapers/wallpapers, never the one
 # already showing.
 #
 #   plasma_change-wallpaper.sh          change it once (the panel button)
@@ -15,7 +15,7 @@ set -uo pipefail
 # How often --loop changes the wallpaper.
 INTERVAL_MINUTES=15
 
-WALLPAPER_DIR="$HOME/.dotfiles/Wallpapers"
+WALLPAPER_DIR="$HOME/Wallpapers/wallpapers"
 RUNTIME="${XDG_RUNTIME_DIR:-/tmp}"
 # The wallpaper this script last set; its mtime is when. Plasma writes
 # appletsrc lazily, so reading it back straight after a change can still give

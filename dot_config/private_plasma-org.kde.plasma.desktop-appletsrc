@@ -54,7 +54,7 @@ ToolBoxButtonY=62
 Color=0,0,0
 
 [Containments][152][Wallpaper][org.kde.image][General]
-Image=file:///home/taylor/.dotfiles/Wallpapers/enlarge_alena-aenami-eternity-1080px.jpg
+Image=file:///home/taylor/Wallpapers/wallpapers/enlarge_alena-aenami-eternity-1080px.jpg
 SlidePaths=/home/vince/.local/share/wallpapers,/usr/share/wallpapers
 
 [Containments][152][Wallpaper][org.kde.slideshow][General]
