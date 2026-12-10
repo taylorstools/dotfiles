@@ -53,6 +53,8 @@ Singleton {
                 { "key": "w", "desc": "Change Wallpaper", "cmd": "qs ipc call wallpaper random" },
                 { "key": "d", "desc": "Change Refresh Rate", "cmd": "$HOME/scripts/niri_change-refresh-rate.sh" },
                 { "key": "y", "desc": "Toggle Voice-to-Text", "cmd": "whisrs toggle" },
+                // Opens the saved Remmina profile for the VM, or a bare connection if there is none.
+                { "key": "v", "desc": "Launch win11vm", "cmd": "p=$(grep -l '^server=win11vm.lan$' \"$HOME\"/.local/share/remmina/*.remmina 2>/dev/null | head -n1); remmina -c \"${p:-rdp://Taylor@win11vm.lan}\"" },
                 { "key": "p", "desc": "Power", "cmd": "qs ipc call powermenu toggle" }
             ],
             // Wallpaper, its folder, and the matugen scheme.
@@ -147,7 +149,7 @@ Singleton {
             "dockBorder": true,
             "dockIconSize": 30,
             "dockSpacing": 8,
-            "dockPins": ["thunar", "org.kde.krdc", "com.mitchellh.ghostty", "com.anthropic.Claude", "codium", "md.obsidian.Obsidian", "davinci-resolve-studio", "firefox", "google-chrome"]
+            "dockPins": ["thunar", "org.remmina.Remmina", "com.mitchellh.ghostty", "com.anthropic.Claude", "codium", "md.obsidian.Obsidian", "davinci-resolve-studio", "firefox", "google-chrome"]
         })
 
     property alias lockCommand: adapter.lockCommand

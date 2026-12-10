@@ -18,7 +18,7 @@
     "dockIconSize": 30,
     "dockPins": [
         "thunar",
-        "org.kde.krdc",
+        "org.remmina.Remmina",
         "com.mitchellh.ghostty",
         "com.anthropic.Claude",
         "codium",
@@ -97,6 +97,11 @@
             "cmd": "whisrs toggle",
             "desc": "Toggle Voice-to-Text",
             "key": "y"
+        },
+        {
+            "cmd": "p=$(grep -l '^server=win11vm.lan$' \"$HOME\"/.local/share/remmina/*.remmina 2>/dev/null | head -n1); remmina -c \"${p:-rdp://Taylor@win11vm.lan}\"",
+            "desc": "Launch win11vm",
+            "key": "v"
         },
         {
             "cmd": "qs ipc call powermenu toggle",

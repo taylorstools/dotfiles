@@ -1,5 +1,8 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Remmina encrypts saved passwords with secret=, so it stays out of git: the
+       line is copied from the live file, and Remmina makes a new one if missing. */ -}}
 [remmina_pref]
-secret=IXLFgpkHpUYXz9ejOgh2fvNbkFat6VW9kbtu42QpC1I=
+{{ regexFind "(?m)^secret=.*$" .chezmoi.stdin }}
 datadir_path=/home/taylor/.local/share/remmina
 remmina_file_name=%G_%P_%N_%h
 screenshot_path=/home/taylor/Pictures
@@ -18,7 +21,7 @@ audit=false
 trust_all=false
 floating_toolbar_placement=1
 floating_toolbar_monitor=0
-toolbar_placement=3
+toolbar_placement=0
 prevent_snap_welcome_message=false
 last_quickconnect_protocol=RDP
 fullscreen_on_auto=true

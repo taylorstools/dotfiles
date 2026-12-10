@@ -91,9 +91,9 @@ in
   };
 
   environment.systemPackages = with pkgs; [
-    kdePackages.krdc
     moonlight-qt
     obsidian
+    remmina
     vscodium
   ];
 }
