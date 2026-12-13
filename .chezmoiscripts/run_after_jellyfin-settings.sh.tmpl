@@ -1,0 +1,39 @@
+{{- if has .chezmoi.hostname (list "bedroompc" "livingroompc") -}}
+#!/usr/bin/env bash
+# Pins a few Jellyfin Desktop settings on the HTPCs:
+#
+# - main.sdlEnabled = false: stop Jellyfin reading the Xbox controller itself.
+#   AntiMicroX already turns the controller into a mouse; with both reading
+#   it, the left stick also moves Jellyfin's focus (the page jumps to the top)
+#   and A also activates the focused item (the wrong thing opens).
+# - main.fullscreen = false, main.forceAlwaysFS = false: start as a normal
+#   window, so the Plasma panel stays visible. F11 still toggles fullscreen
+#   for the session; only the "Full Screen" client setting is overridden.
+#
+# The settings file sits under a per-machine profile ID and Jellyfin rewrites
+# all of it, so it is not managed as a file: every apply sets just these
+# values in whatever profiles exist, which also covers a profile created after
+# a reset. A profile appears on Jellyfin's first launch; apply again after it.
+set -euo pipefail
+
+filter='.sections.main.sdlEnabled = false
+  | .sections.main.fullscreen = false
+  | .sections.main.forceAlwaysFS = false'
+
+for conf in "$HOME"/.local/share/jellyfin-desktop/profiles/*/jellyfin-desktop.conf; do
+  [ -f "$conf" ] || continue
+  [ "$(jq -S . "$conf")" = "$(jq -S "$filter" "$conf")" ] && continue
+
+  # Jellyfin writes its settings back when it quits, which would undo this.
+  if pgrep -f 'bin/\.?jellyfin-desktop' > /dev/null; then
+    echo "jellyfin-desktop is running: quit it and run chezmoi apply again to update its settings." >&2
+    exit 0
+  fi
+
+  tmp="$(mktemp "$conf.XXXXXX")"
+  chmod --reference="$conf" "$tmp"
+  jq "$filter" "$conf" > "$tmp"
+  mv "$tmp" "$conf"
+  echo "Updated Jellyfin settings in $conf"
+done
+{{ end -}}
