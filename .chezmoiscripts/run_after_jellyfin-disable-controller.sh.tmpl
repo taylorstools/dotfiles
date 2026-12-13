@@ -1,0 +1,30 @@
+{{- if has .chezmoi.hostname (list "bedroompc" "livingroompc") -}}
+#!/usr/bin/env bash
+# Stop Jellyfin Desktop reading the Xbox controller itself (hidden setting
+# main.sdlEnabled). AntiMicroX already turns the controller into a mouse; with
+# both reading it, the left stick also moves Jellyfin's focus (the page jumps
+# to the top) and A also activates the focused item (the wrong thing opens).
+#
+# The settings file sits under a per-machine profile ID and Jellyfin rewrites
+# all of it, so it is not managed as a file: every apply sets just this one
+# value in whatever profiles exist, which also covers a profile created after
+# a reset. A profile appears on Jellyfin's first launch; apply again after it.
+set -euo pipefail
+
+for conf in "$HOME"/.local/share/jellyfin-desktop/profiles/*/jellyfin-desktop.conf; do
+  [ -f "$conf" ] || continue
+  [ "$(jq -r '.sections.main.sdlEnabled' "$conf")" = false ] && continue
+
+  # Jellyfin writes its settings back when it quits, which would undo this.
+  if pgrep -f 'bin/\.?jellyfin-desktop' > /dev/null; then
+    echo "jellyfin-desktop is running: quit it and run chezmoi apply again to disable its controller input." >&2
+    exit 0
+  fi
+
+  tmp="$(mktemp "$conf.XXXXXX")"
+  chmod --reference="$conf" "$tmp"
+  jq '.sections.main.sdlEnabled = false' "$conf" > "$tmp"
+  mv "$tmp" "$conf"
+  echo "Disabled controller input in $conf"
+done
+{{ end -}}
