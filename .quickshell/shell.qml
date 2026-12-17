@@ -1,8 +1,14 @@
 //@ pragma UseQApplication
 //@ pragma Env QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+//@ pragma Env QSG_USE_SIMPLE_ANIMATION_DRIVER=1
 
 // Taylor's desktop shell. It runs as quickshell.service; ./run.sh runs it by
 // hand with errors in the terminal. Quickshell reloads when you save a file.
+//
+// The animation driver: Qt's default steps animations by one screen refresh
+// per tick, and with several windows up its ticks don't line up with the
+// frames, so a 50 ms slide wasted its first frame and drew some twice. The
+// simple one goes by the clock. Read at startup: it needs a restart.
 
 import QtQuick
 import Quickshell

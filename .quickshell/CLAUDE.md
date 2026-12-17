@@ -177,6 +177,12 @@ rows emit `clicked` and the code that uses them does the outer work.
   panels fade and grow from 95%, bar flyouts rise 16px, the notepad slides,
   notification pop-ups slide in and out from the screen edge at twice the
   duration (`Notifications.popupSlideDuration`). The wallpaper crossfade has its own `wallpaperFadeDuration`.
+  `QSG_USE_SIMPLE_ANIMATION_DRIVER=1` (`shell.qml`) makes them follow the
+  clock; see the comment there. Opening a panel builds its window, about
+  20-40 ms before its first frame on power-saver (the x-ray blur is hardly
+  any of it), so at 50 ms a panel is nearly in place when it first shows.
+  Keeping the notepad mapped avoids that but breaks it: niri only gives an
+  on-demand layer surface the keyboard when it maps.
 - **Opacity and blur are global settings** (Appearance page):
   `Settings.surfaceOpacity` feeds `Theme.barBackground`/`popupBackground`, which
   every panel uses; `Settings.blur` switches the `BackgroundEffect` region on

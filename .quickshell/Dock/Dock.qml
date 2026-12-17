@@ -132,6 +132,8 @@ PanelWindow {
             onActiveChanged: root.applyBlur()
         }
 
+        // All the way out, not still sliding.
+        readonly property bool settled: root.revealed && x === shownX
         readonly property real shownX: root.onLeft ? -root.overshoot : root.width - width + root.overshoot
         readonly property real hiddenX: root.onLeft ? -width : root.width
 
@@ -250,12 +252,14 @@ PanelWindow {
                         }
                     }
 
+                    // Waits for the slide: a tooltip is a window of its own,
+                    // and building one drops frames.
                     Tooltip {
                         target: app
                         side: root.onLeft ? "right" : "left"
                         gap: Theme.spacingS
                         text: app.name
-                        shown: appMouse.containsMouse && root.menuApp === "" && root.revealed
+                        shown: appMouse.containsMouse && root.menuApp === "" && panel.settled
                     }
                 }
             }
