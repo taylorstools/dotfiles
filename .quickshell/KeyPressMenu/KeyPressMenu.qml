@@ -49,7 +49,7 @@ Scope {
     function run(entry) {
         hide();
         if ((entry.cmd ?? "").trim() !== "")
-            Quickshell.execDetached(["sh", "-c", entry.cmd]);
+            Niri.spawn(["sh", "-c", entry.cmd]);
     }
 
     IpcHandler {

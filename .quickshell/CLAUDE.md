@@ -81,9 +81,9 @@ shell is left in the system or the dotfiles.
 | `Common/Settings.qml` | Singleton: settings edited from the settings window (power commands), a `FileView` + `JsonAdapter` on `settings.json` in this folder; runtime state that changes by itself (`wallpaperPath`, `doNotDisturb`, `nightLight`, `nightLightTemperature`) is in `~/.local/state/qstest/state.json` behind the same properties, so settings.json only changes in git when a setting does (migrated from settings.json the first time) |
 | `Common/Popouts.qml` | Singleton: which popouts are open (`controlCenterScreen`, `clockScreen` + `clockTab`, `batteryScreen`, `trayScreen` + `trayX`, `settingsOpen`, the right-click menu's `contextMenu*`) so per-screen bars can open them; opening one flyout closes the others, `closeFlyouts()` closes all |
 | `Common/Config.qml` | Singleton: fixed settings with no place in the settings window yet |
-| `Services/Niri.qml` | Singleton: niri IPC. An event-stream socket keeps `workspaces`/`windows` maps; a request socket sends actions (`FocusWindow`, `CloseWindow`, `FocusWorkspace {reference:{Id}}`, `FocusWorkspaceUp/Down`) |
+| `Services/Niri.qml` | Singleton: niri IPC. An event-stream socket keeps `workspaces`/`windows` maps; a request socket sends actions (`FocusWindow`, `CloseWindow`, `FocusWorkspace {reference:{Id}}`, `FocusWorkspaceUp/Down`). `spawn` starts programs through niri |
 | `Services/Apps.qml` | Singleton: desktop-entry lookups (`iconFor`, `nameFor`) and launcher search/scoring |
-| `Services/NotepadStore.qml` | Singleton: notepad tabs, `notepad-session.json` + `notepad-files/` under `~/.local/state/qstest/notepad` |
+| `Services/NotepadStore.qml` | Singleton: notepad tabs, `notepad-session.json` + `notepad-files/` under `~/.local/state/qstest/notepad`; closing a scratch tab moves its file to the trash (`Notepad/trash-helper.sh`), empty ones are deleted |
 | `Services/Network.qml` | Singleton: `nmcli` polling, refreshed by `nmcli monitor`; while `listNetworks` is set it also lists Wi-Fi networks, and does connect/disconnect/radio. The list is read once at startup and `scan()` shows NetworkManager's cached results (`--rescan no`, ~50 ms) before the rescan (~5 s), so the control center never opens on "Scanning…". A saved network that fails sets `passwordNeeded`, and a new password goes in with `nmcli connection modify … wifi-sec.psk` so the profile keeps its settings. The control center keeps the typed password in `passwordDraft` because the list rebuilds on every NetworkManager change |
 | `Services/Wallpaper.qml` | Singleton: wallpaper path (in `Settings`, stored in state.json), folder listing, matugen run on change (not before `Settings.ready` or while `startupPending`); IPC target `wallpaper` (`set`/`random`/`get`). `colorsCurrent` = generate.sh has finished for the current wallpaper; `imageWidths` = each wallpaper's own width (for `BlurredWallpaper`'s sigma). Random wallpaper at login (`wallpaperChangeAtStartup`) and every `wallpaperChangeInterval` minutes (`wallpaperAutoChange`). "Login" is a missing `$XDG_RUNTIME_DIR/qstest-wallpaper-session.<niri socket>` marker (read with blockLoading), so reloads and restarts don't count; while that's decided (`startupPending`, after `Settings.ready` and the folder listing, 3 s at most) the wallpaper windows draw nothing, so the login splash lifts onto the new one. `Settings.ready` is set once settings.json and state.json are read |
 | `Wallpaper/Background.qml` | Per-screen PanelWindow on the Background layer (namespace `qstest:wallpaper`), crossfades on change; sets `Wallpaper.shown` once the first picture is drawn, which shows `LoginReady.qml` (`qstest:ready`) for the login splash |
@@ -134,6 +134,10 @@ rows emit `clicked` and the code that uses them does the outer work.
   ordered by layout: output, workspace idx,
   `layout.pos_in_scrolling_layout` column, then row. Activate and close also
   go through niri.
+- **Apps start through niri** (`Apps.launch`, `Niri.spawn`), not
+  `entry.execute()` or `execDetached`: those stay in quickshell.service's
+  cgroup, and systemd kills them when the shell restarts or crashes. niri
+  gives each its own scope. Short-lived helpers still use `execDetached`.
 - **Repeaters are keyed by ids.** Their models are plain window ids (or app
   ids when grouped), and each delegate looks up `Niri.windows[id]`. niri sends
   new JSON objects on every change, so keying by object would rebuild every

@@ -51,6 +51,13 @@ Singleton {
         return entry && entry.name ? entry.name : (appId || "Unknown");
     }
 
+    // Instead of entry.execute(), so apps outlive the shell (Niri.spawn).
+    // `action` is one of the entry's own actions, like a new window.
+    function launch(entry, action) {
+        if (entry)
+            Niri.spawn((action ?? entry).command, entry.workingDirectory);
+    }
+
     // Launcher search. Name matches rank above keyword/description matches;
     // a loose in-order letter match ("gimp" -> "GNU Image Manipulation
     // Program") comes last.

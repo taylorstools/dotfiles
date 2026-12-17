@@ -183,7 +183,7 @@ Scope {
         } else if (query === "") {
             return;
         } else if (isUrl(query)) {
-            Quickshell.execDetached(["xdg-open", query]);
+            Niri.spawn(["xdg-open", query]);
             hide();
         } else {
             open(resolve(query));
@@ -197,7 +197,7 @@ Scope {
     }
 
     function openWith(editor) {
-        Quickshell.execDetached([editor, choosingFile]);
+        Niri.spawn([editor, choosingFile]);
         hide();
     }
 
@@ -349,7 +349,7 @@ Scope {
                     return;
                 }
                 const opener = result === "dir" ? "thunar" : (result === "editor" ? "xed" : "xdg-open");
-                Quickshell.execDetached([opener, kind.path]);
+                Niri.spawn([opener, kind.path]);
                 root.hide();
             }
         }

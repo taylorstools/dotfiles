@@ -70,14 +70,14 @@ Singleton {
         save();
     }
 
-    // Closing a scratch tab deletes its file; opened files stay.
+    // Closing a scratch tab moves its file to the trash; opened files stay.
     // Closing the last tab leaves a fresh empty one.
     function closeTab(index) {
         const tab = tabs[index];
         if (!tab)
             return;
         if (tab.isTemporary)
-            Quickshell.execDetached(["rm", "-f", pathOf(tab)]);
+            Quickshell.execDetached(["bash", Quickshell.shellDir + "/Notepad/trash-helper.sh", pathOf(tab)]);
         const next = tabs.slice();
         next.splice(index, 1);
         if (next.length === 0)

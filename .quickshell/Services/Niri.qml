@@ -99,6 +99,27 @@ Singleton {
         });
     }
 
+    // Starts a program that outlives the shell. niri gives what it spawns a
+    // systemd scope of its own; a program the shell starts itself stays in
+    // quickshell.service, which kills it when the shell restarts or crashes.
+    function spawn(command, workingDirectory) {
+        const argv = Array.from(command);
+        if (argv.length === 0)
+            return;
+        const sent = send({
+            "Action": {
+                "Spawn": {
+                    "command": workingDirectory ? ["sh", "-c", 'cd -- "$1"; shift; exec "$@"', "sh", workingDirectory].concat(argv) : argv
+                }
+            }
+        });
+        if (!sent)
+            Quickshell.execDetached({
+                command: argv,
+                workingDirectory: workingDirectory || ""
+            });
+    }
+
     function focusWindow(id) {
         send({
             "Action": {

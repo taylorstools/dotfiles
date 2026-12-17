@@ -82,7 +82,7 @@ PanelWindow {
                 {
                     icon: "monitoring",
                     text: "Task Manager",
-                    action: () => Quickshell.execDetached(["missioncenter"])
+                    action: () => Niri.spawn(["missioncenter"])
                 },
                 {
                     icon: "settings",

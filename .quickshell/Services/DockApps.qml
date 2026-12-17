@@ -80,9 +80,7 @@ Singleton {
     }
 
     function launch(id) {
-        const entry = Apps.entryFor(id);
-        if (entry)
-            entry.execute();
+        Apps.launch(Apps.entryFor(id));
     }
 
     // Right-click menu rows that start something: New window, then whatever
@@ -95,17 +93,17 @@ Singleton {
         const actions = Array.from(entry.actions);
         // The app's own new-window action if it has one: Firefox's passes
         // --new-window, for example.
-        const newWindow = actions.find(a => a.id === "new-window") ?? entry;
+        const newWindow = actions.find(a => a.id === "new-window");
         return [
             {
                 icon: "add",
                 text: "New window",
-                action: () => newWindow.execute()
+                action: () => Apps.launch(entry, newWindow)
             }
         ].concat(actions.filter(a => a.id !== "new-window").map(a => ({
                     icon: /private|incognito/.test(a.id) ? "visibility_off" : "open_in_new",
                     text: a.name,
-                    action: () => a.execute()
+                    action: () => Apps.launch(entry, a)
                 })));
     }
 

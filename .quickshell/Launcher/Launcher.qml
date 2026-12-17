@@ -69,7 +69,7 @@ Scope {
         if (!entry)
             return;
         hide();
-        entry.execute();
+        Apps.launch(entry);
         // So the new window is what you see, not the overview around it.
         if (Niri.overviewOpen)
             Niri.action("CloseOverview");
