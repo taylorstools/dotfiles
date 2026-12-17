@@ -19,6 +19,7 @@ let
         cargoBuildFeatures = (old.cargoBuildFeatures or [ ]) ++ [ "vulkan" ];
         nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.shaderc ];
         buildInputs = (old.buildInputs or [ ]) ++ (with pkgs; [
+          spirv-headers # transcribe-cpp's ggml does find_package(SPIRV-Headers)
           vulkan-headers
           vulkan-loader
         ]);
