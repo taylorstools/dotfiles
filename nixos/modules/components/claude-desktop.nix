@@ -15,6 +15,30 @@ let
     lib.optionals (cfg.passwordStore != null)
       [ "--password-store=${cfg.passwordStore}" ];
 
+  # The app keeps this preference in its own state file, next to trusted folders
+  # and MCP servers, and rewrites that file as it runs. So only the one key is
+  # set, before launch, and only when it differs. Never while the app is
+  # running (SingletonLock), and a failure here never stops the launch.
+  applyPreferences = pkgs.writeShellScript "claude-desktop-preferences" ''
+    set -euo pipefail
+    dir="''${XDG_CONFIG_HOME:-$HOME/.config}/Claude"
+    conf="$dir/claude_desktop_config.json"
+    [ ! -L "$dir/SingletonLock" ] || exit 0
+    ${pkgs.coreutils}/bin/mkdir -p -m 700 "$dir"
+
+    current='{}'
+    [ ! -s "$conf" ] || current="$(${pkgs.coreutils}/bin/cat "$conf")"
+    want=${lib.boolToString (cfg.closeToTray == true)}
+    ${pkgs.jq}/bin/jq -e --argjson want "$want" \
+      '.preferences.menuBarEnabled == $want' <<< "$current" > /dev/null && exit 0
+
+    tmp="$(${pkgs.coreutils}/bin/mktemp "$conf.XXXXXX")"
+    trap '${pkgs.coreutils}/bin/rm -f "$tmp"' EXIT
+    ${pkgs.jq}/bin/jq --argjson want "$want" \
+      '.preferences.menuBarEnabled = $want' <<< "$current" > "$tmp"
+    ${pkgs.coreutils}/bin/mv "$tmp" "$conf"
+  '';
+
   wrapped = pkgs.symlinkJoin {
     name = "claude-desktop-wrapped";
     paths = [ cfg.package ];
@@ -36,6 +60,7 @@ let
       rm $out/bin/claude-desktop
       cat > $out/bin/claude-desktop <<'EOF'
       #!${pkgs.runtimeShell}
+      ${lib.optionalString (cfg.closeToTray != null) "${applyPreferences} || true"}
       ${lib.escapeShellArgs ([ "${cfg.package}/bin/claude-desktop" ] ++ flags)} "$@"
       exit $?
       EOF
@@ -81,6 +106,17 @@ in
         and the app warns that the sign-in will not be saved; name the backend
         here on those hosts. gnome-libsecret needs a secret service running and
         unlocked, which services.gnome.gnome-keyring.enable provides.
+      '';
+    };
+
+    closeToTray = lib.mkOption {
+      type = lib.types.nullOr lib.types.bool;
+      default = null;
+      description = ''
+        Whether the app shows a tray icon and closing its window hides it there
+        (true), or there is no tray icon and closing the window quits (false).
+        Applied at each launch, so it overrides the app's own menu bar setting.
+        Left null, the app's setting is not touched.
       '';
     };
 

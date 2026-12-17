@@ -26,7 +26,6 @@ refind{,/**}
   .config/katerc
   .config/katevirc
   .config/kcminputrc
-  .config/kconf_updaterc
   .config/kde.org{,/**}
   .config/kded5rc
   .config/kded6rc
@@ -38,7 +37,6 @@ refind{,/**}
   .config/kmenueditrc
   .config/konsolerc
   .config/konsolesshconfig
-  .config/kplymouththemeinstallerrc
   .config/kscreenlockerrc
   .config/ksmserverrc
   .config/ksplashrc
@@ -63,12 +61,11 @@ refind{,/**}
   .local/share/applications/hulu.desktop
   .local/share/applications/Jellyfin.desktop
   .local/share/applications/Kick.desktop
-  .local/share/applications/net.local.dim-overlay-off.desktop
   .local/share/applications/net.local.kitty.desktop
   .local/share/applications/Netflix.desktop
   .local/share/applications/Prime Video.desktop
-  .local/share/applications/qBittorrent.desktop
   .local/share/applications/Restore Brightness.desktop
+  .local/share/applications/Sound_Effects.desktop
   .local/share/applications/Steam.desktop
   .local/share/applications/TaylorNAS.desktop
   .local/share/applications/Terminal.desktop
@@ -76,29 +73,21 @@ refind{,/**}
   .local/share/applications/YouTube.desktop
   .local/share/aurorae{,/**}
   .local/share/color-schemes{,/**}
-  .local/share/dim-overlay{,/**}
   .local/share/dolphin{,/**}
   .local/share/kate{,/**}
   .local/share/kded6{,/**}
   .local/share/knewstuff3{,/**}
   .local/share/konsole{,/**}
-  .local/share/kpeoplevcard{,/**}
-  .local/share/kplymouththemeinstaller{,/**}
-  .local/share/krunnerstaterc
   .local/share/kxmlgui5{,/**}
   .local/share/plasma-systemmonitor{,/**}
   .local/share/plasma{,/**}
-  .local/share/sddm{,/**}
   .local/share/user-places.xbel
   .local/share/wallpapers{,/**}
-  .local/state/dolphinstaterc
   .local/state/wireplumber/default-nodes
 {{- end }}
 
 # Files to ignore on htpcs
 {{- if ne .chezmoi.hostname "taylorpc" }}
-  .config/dconf{,/**}
-  .config/environment.d{,/**}
   .config/ghostty{,/**}
   .config/gtk-3.0{,/**}
   .config/gtk-4.0{,/**}

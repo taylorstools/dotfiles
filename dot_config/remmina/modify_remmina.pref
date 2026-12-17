@@ -1,6 +1,7 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- /* Remmina encrypts saved passwords with secret=, so it stays out of git: the
-       line is copied from the live file, and Remmina makes a new one if missing. */ -}}
+       line is copied from the live file, and Remmina makes a new one if missing.
+       recent_RDP= (recent addresses) is kept out the same way. */ -}}
 [remmina_pref]
 {{ regexFind "(?m)^secret=.*$" .chezmoi.stdin }}
 datadir_path=/home/taylor/.local/share/remmina
@@ -90,7 +91,7 @@ grab_color=#00ff00
 grab_color_switch=false
 vte_allow_bold_text=true
 vte_lines=512
-recent_RDP=192.168.0.4
+{{ regexFind "(?m)^recent_RDP=.*$" .chezmoi.stdin }}
 rdp_use_client_keymap=0
 rdp_disable_smooth_scrolling=0
 rdp_reconnect_attempts=

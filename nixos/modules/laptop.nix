@@ -49,6 +49,7 @@ in
     claude-desktop = {
       enable = true;
       passwordStore = "gnome-libsecret";
+      closeToTray = false;
     };
 
     # nixpkgs' release (v0.3.2), not Quickshell master.
