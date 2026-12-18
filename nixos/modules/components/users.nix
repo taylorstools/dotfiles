@@ -33,6 +33,11 @@ in
       inherit (cfg) description;
       extraGroups = [ "networkmanager" "wheel" "input" ];
       hashedPasswordFile = "/etc/users/${cfg.name}.hash";
+      # Public keys allowed to SSH in as this user on every host. Only the
+      # public half goes here; the private key never leaves its machine.
+      openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBPUrDRGqGk2RHyGJ8s8R3zxe+gmbCMIDOsrlxT/JtwS taylorpc"
+      ];
     };
 
     security.sudo.wheelNeedsPassword = false;
