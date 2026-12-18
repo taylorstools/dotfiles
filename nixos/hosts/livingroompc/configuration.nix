@@ -11,7 +11,7 @@
 
   networking.hostName = "livingroompc";
 
-  myOptions.nvidia.mode = "proprietary";
+  myOptions.nvidia.mode = "open";
 
   # Clevis has to reach the Tang server from the initrd, so the NIC driver has
   # to be there too. The cable is in the ASIX USB adapter (enp0s20f0u7), not
