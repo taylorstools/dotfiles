@@ -29,11 +29,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797421034,
-        "narHash": "sha256-9lz6Be2y1g/4EpwNX/D2dNjLH4s59CP6z+3pNEfinYg=",
+        "lastModified": 1797642386,
+        "narHash": "sha256-tA/YCTi395K+x4v2hBLlqST0aXj3/AMuK6t3pMRAXzw=",
         "owner": "aaddrick",
         "repo": "claude-desktop-debian",
-        "rev": "3acaced19dadb2b2dd745abb4ecee801da3634ba",
+        "rev": "1997136d364a6d860cc041543ebbd31f8c335e33",
         "type": "github"
       },
       "original": {
@@ -341,11 +341,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797495327,
-        "narHash": "sha256-iaVY4RPGul5aSYu0UtdPH+7OBt6kWplOWlSSPeeyqc0=",
+        "lastModified": 1797666009,
+        "narHash": "sha256-gPhZtT84P9Pfr4iiGoQPn3jgxgXrdl/mejqc9wBjgiU=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "d7247da512f137bc56f529511a0fea50ec0b37b3",
+        "rev": "de366177c8e99842f0abb5cc74fcff8dadda5e9e",
         "type": "github"
       },
       "original": {
