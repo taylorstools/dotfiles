@@ -472,7 +472,7 @@ def main():
     ap.add_argument("--logo", default="", help="PNG above the spinner")
     ap.add_argument("--logo-width", type=float, default=112)
     ap.add_argument("--logo-gap", type=float, default=60)
-    ap.add_argument("--slot-height", type=float, default=42,
+    ap.add_argument("--slot-height", type=float, default=47,
                     help="Plymouth's passphrase field height")
     ap.add_argument("--background", default="#000000")
     ap.add_argument("--foreground", default="#e6e6e6")

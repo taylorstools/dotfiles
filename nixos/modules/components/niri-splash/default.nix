@@ -107,7 +107,7 @@ in
 
     slotHeight = lib.mkOption {
       type = lib.types.numbers.positive;
-      default = 42;
+      default = 47;
       description = ''
         The Plymouth theme's fieldHeight. Logo, gap and a slot this tall are
         centred as one block; the spinner is centred in the slot where
