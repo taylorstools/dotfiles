@@ -31,11 +31,31 @@ Item {
     // 1 until the surface has a size: a font size of 0 makes Qt print a warning.
     readonly property real unit: width > 0 && height > 0 ? Math.min(width / 2880, height / 1800) : 1
 
+    // Screen pixels per logical pixel, from the window: the screen's own
+    // (Theme.dpr) can be the scale rounded up, 2 for 1.875.
+    readonly property real dpr: Window.window?.devicePixelRatio ?? Theme.dpr
+
     function hp(pixels) {
         return pixels * unit;
     }
     function fp(points) {
         return points * 4 / 3 * unit;
+    }
+
+    // Moves the date, time, user and field together so that, from the top of
+    // the date's letters to the field's bottom edge, they're centred on the
+    // screen. The percentages below are hyprlock's, before this shift.
+    readonly property real contentShift: {
+        const top = height * 0.23 + dateText.baselineOffset + dateInk.tightBoundingRect.y;
+        const bottom = height * 0.75 + field.outlineWidth;
+        return (height - top - bottom) / 2;
+    }
+
+    // "d" is as tall as the date gets, and every weekday has one.
+    TextMetrics {
+        id: dateInk
+        font: dateText.font
+        text: "d"
     }
 
     // Keyboard goes to the field; it's invisible, the dots below show it.
@@ -68,8 +88,9 @@ Item {
 
     // Date: 42pt, top edge at 23% down.
     Text {
+        id: dateText
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.23
+        y: parent.height * 0.23 + root.contentShift
         text: Qt.formatDate(clock.date, "dddd, MMMM d")
         color: root.light
         font.family: "Inter Display"
@@ -80,7 +101,7 @@ Item {
     // Time: 180pt, top edge at 26% down.
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.26
+        y: parent.height * 0.26 + root.contentShift
         // Qt's "h" is only 12-hour when "AP" is present, so format with it and drop it.
         text: Qt.formatTime(clock.date, "h:mm AP").split(" ")[0]
         color: root.lighter
@@ -92,7 +113,7 @@ Item {
     // User: 48pt, bottom edge at 32% up.
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.68 - height
+        y: parent.height * 0.68 - height + root.contentShift
         text: "\uf2be   " + root.lock.userName
         color: root.lighter
         font.family: "Inter Display"
@@ -100,18 +121,21 @@ Item {
         font.pixelSize: root.fp(48)
     }
 
-    // Password field: hyprlock's 18% x 5% of the 2880x1800 screen, kept in that
-    // shape on any other, bottom edge at 25% up, and around that a 2px outline
-    // fading from $lighter at the top to $light at the bottom.
+    // Password field: 460 x 84 on the 2880x1800 screen, the size of the boot
+    // passphrase field (nixos/pkgs/plymouth-theme-minimal; change both), kept
+    // in that shape on any other. Bottom edge at 25% up, not counting the 2px
+    // outline, which fades from $lighter at the top to $light at the bottom.
+    // Placed and sized in whole screen pixels, so the outline is even all
+    // round; an anchor would round to whole logical pixels, which aren't.
     Item {
         id: field
 
         readonly property real outlineWidth: root.hp(2)
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.75 + outlineWidth - height
-        width: root.hp(518.4) + outlineWidth * 2
-        height: root.hp(90) + outlineWidth * 2
+        x: Theme.snap((parent.width - width) / 2, root.dpr)
+        y: Theme.snap(parent.height * 0.75 + outlineWidth - height + root.contentShift, root.dpr)
+        width: Theme.snap(root.hp(460), root.dpr)
+        height: Theme.snap(root.hp(84), root.dpr)
 
         Canvas {
             id: outline
@@ -134,17 +158,23 @@ Item {
                 return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1);
             }
 
-            anchors.fill: parent
+            // A Canvas draws into a whole number of logical pixels, and the
+            // field's size is rarely that: filling the field, its right edge
+            // was cut off. So it's a little bigger than the field.
+            readonly property size fieldSize: Qt.size(field.width, field.height)
+            onFieldSizeChanged: requestPaint()
+            width: Theme.wholeSize(field.width, root.dpr)
+            height: Theme.wholeSize(field.height, root.dpr)
             onPaint: {
                 const ctx = getContext("2d");
                 ctx.reset();
                 const w = field.outlineWidth;
-                const r = (height - w) / 2;
+                const r = (field.height - w) / 2;
                 ctx.beginPath();
-                ctx.roundedRect(w / 2, w / 2, width - w, height - w, r, r);
+                ctx.roundedRect(w / 2, w / 2, field.width - w, field.height - w, r, r);
                 ctx.fillStyle = Qt.rgba(0, 0, 0, 0.5);
                 ctx.fill();
-                const g = ctx.createLinearGradient(0, 0, 0, height);
+                const g = ctx.createLinearGradient(0, 0, 0, field.height);
                 g.addColorStop(0, mix(root.lighter, Qt.color("#d22b2b"), checking));
                 g.addColorStop(1, mix(root.light, Qt.color("#800020"), checking));
                 ctx.lineWidth = w;
@@ -159,6 +189,9 @@ Item {
                     outline.requestPaint();
                 }
                 function onLighterChanged() {
+                    outline.requestPaint();
+                }
+                function onDprChanged() {
                     outline.requestPaint();
                 }
             }
@@ -201,11 +234,30 @@ Item {
             readonly property real step: dotSize * 1.5
             readonly property int count: root.lock.password.length
 
-            // Centred, plus `glideOffset` while the row glides after a key.
+            // As many as fit, with the boot prompt's padding at both ends.
+            // Past that the row stays put and scrolls: a new dot pushes the
+            // others left, and the oldest fades out before the outline.
+            readonly property int maxShown: Math.max(1, Math.floor((field.width - field.height * 0.34 * 2 + dotSize * 0.5) / step))
+            // Left edge of a full row.
+            readonly property real fullRowX: (field.width - maxShown * step + dotSize * 0.5) / 2
+
+            // Where the row of `n` dots rests.
+            function restX(n) {
+                const shown = Math.min(n, maxShown);
+                return (field.width - shown * step + dotSize * 0.5) / 2 - (n - shown) * step;
+            }
+
+            // 1 within a full row's place, down to 0 one dot's step outside it.
+            function edgeFade(dotX) {
+                const outside = Math.max(fullRowX - dotX, dotX - fullRowX - (maxShown - 1) * step);
+                return Math.max(0, Math.min(1, 1 - outside / step));
+            }
+
+            // At rest, plus `glideOffset` while the row glides after a key.
             // Only a key moves it: when this lock screen is new its field has
             // no width yet, and animating x itself glided the dots in from
             // the left edge once the width arrived.
-            x: (field.width - (count > 0 ? count * step - dotSize * 0.5 : 0)) / 2 + glideOffset
+            x: restX(count) + glideOffset
             anchors.verticalCenter: parent.verticalCenter
             height: dotSize
 
@@ -214,13 +266,13 @@ Item {
 
             Component.onCompleted: lastCount = count
             onCountChanged: {
-                // Starts where the row was, then eases back to centre. An
+                // Starts where the row was, then eases to its new place. An
                 // emptied field (a wrong password) starts the next one afresh.
                 if (count === 0) {
                     glide.stop();
                     glideOffset = 0;
                 } else if (root.animated) {
-                    glideOffset += (count - lastCount) * step / 2;
+                    glideOffset += restX(lastCount) - restX(count);
                     glide.restart();
                 }
                 lastCount = count;
@@ -248,7 +300,7 @@ Item {
                     height: width
                     radius: width / 2
                     color: root.lighter
-                    opacity: index < dots.count - 1 ? 1 : Math.min(1, appear)
+                    opacity: dots.edgeFade(dots.x + x) * (index < dots.count - 1 ? 1 : Math.min(1, appear))
 
                     NumberAnimation on appear {
                         running: root.animated

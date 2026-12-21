@@ -33,12 +33,12 @@
 , uiScale ? 1.0
 
   # The field matches the Quickshell lock screen's password field
-  # (.quickshell/Lock/LockSurface.qml): 522.4 x 94 pixels of taylorpc's
+  # (.quickshell/Lock/LockSurface.qml): 460 x 84 pixels of taylorpc's
   # 2880x1800 panel, so half that on its 1440x900 framebuffer. Other hosts
   # get the same shape through uiScale. borderWidth is kept at 2 (4 panel
   # pixels on taylorpc), thicker than the lock screen's 2px outline on purpose.
-, fieldWidth ? 261
-, fieldHeight ? 47
+, fieldWidth ? 230
+, fieldHeight ? 42
   # Half the field height renders as a full pill. Written as a ratio so it
   # stays a pill if fieldHeight changes; SVG clamps rx to half the (inset)
   # height anyway, so anything larger looks identical.

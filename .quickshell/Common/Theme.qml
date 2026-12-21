@@ -173,17 +173,18 @@ Singleton {
         return 2 * Math.round((thickness / 48) * (size + (offset ?? -6)) / 2);
     }
 
-    function snap(value) {
-        return Math.round(value * dpr) / dpr;
+    // `ratio`: the window's own scale, where the screen's isn't exact enough.
+    function snap(value, ratio = dpr) {
+        return Math.round(value * ratio) / ratio;
     }
 
     // The smallest size at or above `value` that's whole in both logical and
     // physical pixels (a multiple of 8 at scale 1.875). A layer window's size
     // is whole logical pixels; one that isn't whole on screen gets its right
     // or bottom edge shaved off.
-    function wholeSize(value) {
+    function wholeSize(value, ratio = dpr) {
         let size = Math.ceil(value - 0.001);
-        while (Math.abs(size * dpr - Math.round(size * dpr)) > 0.01 && size < value + 16)
+        while (Math.abs(size * ratio - Math.round(size * ratio)) > 0.01 && size < value + 16)
             size++;
         return size;
     }
