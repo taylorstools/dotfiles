@@ -24,6 +24,7 @@
     ./components/timeouts.nix
     ./components/update-alias.nix
     ./components/users.nix
+    ./components/zfs-backup.nix
   ];
 
   nixpkgs.config.allowUnfree = true;
@@ -53,6 +54,9 @@
 
   boot.zfs.forceImportRoot = false;
   services.zfs.autoScrub.enable = true;
+
+  # Hourly/daily snapshots, and /home replicated to Tower.
+  myOptions.zfsBackup.enable = true;
 
   # Every host unlocks LUKS through the systemd initrd (the Plymouth password
   # agent, clevis-luks-askpass and the zfs-import ordering below all assume
