@@ -138,7 +138,9 @@ On the HTPCs, pretty much the same problem as `taylorpc` exists. The HTPCs autom
 
 ### Sunshine (all hosts)
 
-`services.sunshine` starts the daemon with the session and opens the firewall, but the web UI credentials, the TLS certificate and every client pairing live in `~/.config/sunshine/`, which chezmoi does not manage. A reinstall has none of them, and the new certificate invalidates the old pairings anyway.
+**Skip this if `reconnect-backup.sh` restored `~/.config/sunshine`.** The login, certificate and pairings came back with it. It is only needed on a host with no backup to restore from.
+
+`services.sunshine` starts the daemon with the session and opens the firewall, but the web UI credentials, the TLS certificate and every client pairing live in `~/.config/sunshine/`. Without a restore, a new install has none of them, and its new certificate invalidates the old pairings.
 
 ```sh
 systemctl --user status sunshine
