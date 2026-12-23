@@ -168,7 +168,10 @@ in
           # LAN, and Unraid doesn't ship lzop.
           "--compress=none"
         ];
-        service.serviceConfig.ExecCondition = "${canReachTarget}";
+        # "+" runs it outside the unit's sandbox, like the module's own pre and
+        # post steps. Inside, it dies at CHDIR (status 200) before the script
+        # starts, and systemd takes that for "skip", so no backup ever runs.
+        service.serviceConfig.ExecCondition = "+${canReachTarget}";
         commands."zroot/home" = {
           target = "${rep.user}@${rep.host}:${rep.targetParent}/${hostName}/home";
           # Browsable on Tower, but nothing there can change it by accident.
