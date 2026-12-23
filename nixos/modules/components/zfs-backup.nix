@@ -10,7 +10,7 @@
 # away from home just catches up the next time it is.
 #
 # After reinstalling a host, run scripts/reconnect-backup.sh: it authorizes the
-# new key, restores /home and moves the old backup out of syncoid's way.
+# new key, restores saved logins and moves the old backup out of syncoid's way.
 #
 # One-time setup, per host:
 #   1. Rebuild. syncoid-ssh-key.service creates /var/lib/syncoid/id_ed25519.

@@ -107,10 +107,12 @@ Every host sends its `/home` to the NAS hourly (`zfs-backup.nix`). A reinstall o
 "$HOME/scripts/reconnect-backup.sh"
 ```
 
-It prints the new key to paste into Unraid (Users > root > SSH authorized keys, on its own line, keeping the ones already there), restores SSH keys from the NAS host backup, and then asks before each of these:
+It prints the new key to paste into Unraid (Users > root > SSH authorized keys, on its own line, keeping the ones already there), then:
 
-1. Restore the home directory from the old backup, except `~/.dotfiles` and `~/.cache`. Close your apps first, and reboot when it offers to.
-2. Rename the old backup on the NAS, so new ones can start. It keeps its whole history and never expires, so it can be manually removed from the NAS when it is no longer needed.
+1. Restores SSH and GPG keys, keyrings and wallets, Sunshine and Moonlight pairings, and Remmina connections from the old backup, without asking. Anything it replaces is kept in `~/replaced-by-restore-<date>`.
+2. Asks to rename the old backup on the NAS, so new ones can start. It keeps its whole history and never expires, so it can be manually removed from the NAS when it is no longer needed.
+
+Everything else in the home directory is restored by hand from the renamed backup. The script prints the command to copy a folder back. Log out and back in when it finishes.
 
 To check a host at any time without changing anything:
 

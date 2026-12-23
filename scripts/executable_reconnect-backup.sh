@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Reconnect a freshly installed host to its backup on the NAS, and restore
-# /home from it. The NixOS side is zfs-backup.nix.
+# Reconnect a freshly installed host to its backup on the NAS, and restore SSH
+# keys and other saved logins from it. The NixOS side is zfs-backup.nix.
 #
 # A reinstall leaves two things no rebuild can fix:
 #   - syncoid has a new SSH key, which the NAS doesn't accept yet. The old key
@@ -11,9 +11,10 @@
 #   - the new /home shares no snapshots with the backup, so syncoid refuses to
 #     touch it. The old backup has to be moved aside before a new one starts.
 #
-# Nothing on the NAS is deleted except this host's old line in
-# authorized_keys; the old backup is renamed, never destroyed. Safe to run
-# again: on a host whose backup is still connected it changes nothing.
+# The rest of the home directory is left to restore by hand, from the old
+# backup; the script prints how. Nothing on the NAS is deleted: the old backup
+# is renamed, never destroyed. Safe to run again: on a host whose backup is
+# still connected it changes nothing.
 
 set -euo pipefail
 
@@ -45,8 +46,22 @@ HOST=$(hostname)
 FLAKE="$HOME/.dotfiles/nixos"
 SOURCE="zroot/home"
 KEY="/var/lib/syncoid/id_ed25519"
-LABEL="syncoid@$HOST"
 UNIT="syncoid-zroot-home"
+
+# Restored without asking, whichever of them the backup has: small, and no
+# rebuild or chezmoi apply can recreate them. The keyrings also hold the keys
+# browsers and Electron apps encrypt their logins with, so a profile copied
+# back by hand later still opens.
+RESTORE=(
+  .ssh
+  .gnupg
+  .local/share/keyrings     # gnome-keyring
+  .local/share/kwalletd     # KWallet, on the HTPCs
+  .config/sunshine          # web UI login, certificate, paired clients
+  ".config/Moonlight Game Streaming Project"
+  .config/remmina           # the key its saved passwords are encrypted with
+  .local/share/remmina      # saved connections
+)
 
 info() { gum log --level info  "$@"; }
 warn() { gum log --level warn  "$@"; }
@@ -66,7 +81,6 @@ NAS="${REMOTE#*@}"
 sudo test -f "$KEY" \
   || die "No key at $KEY yet. Run 'update' first; the rebuild creates it."
 PUBKEY=$(sudo cat "$KEY.pub")
-KEY_BLOB=$(awk '{print $2}' <<<"$PUBKEY")
 
 if systemctl is-active --quiet "$UNIT.service"; then
   info "A backup is running right now, so this host is already connected."
@@ -145,63 +159,53 @@ fi
 
 #region Restore
 
-# No runs while /home is half restored or the old backup is being moved.
+# No runs while the old backup is being read and moved.
 sudo systemctl stop "$UNIT.timer"
 trap 'sudo systemctl start "$UNIT.timer"' EXIT
 
-RESTORED=false
 if [[ "$STATE" == old ]]; then
-  if gum confirm "Restore $HOME from it? Close your apps first. Files that exist in both are overwritten."; then
-    MOUNT=$(nas "zfs get -H -o value mountpoint '$DATASET'")
-    nas "test -d '$MOUNT/$USER'" || die "$MOUNT/$USER isn't there on $NAS. Is $DATASET mounted?"
+  mountpoint_of() { nas "zfs get -H -o value mountpoint '$1'"; }
+  OLD_HOME="$(mountpoint_of "$DATASET")/$USER"
+  nas "test -d '$OLD_HOME'" || die "$OLD_HOME isn't there on $NAS. Is $DATASET mounted?"
 
-    # Not .dotfiles: the fresh clone has this install's files from /etc/nixos.
+  # rsync fails on a source that doesn't exist, and no host has all of them.
+  mapfile -t FOUND < <(nas "cd '$OLD_HOME' && ls -d -- $(printf '%q ' "${RESTORE[@]}") 2>/dev/null")
+  if (( ${#FOUND[@]} > 0 )); then
+    # "/./" with -R: keep the path from there on, so .config/x lands in .config.
+    SOURCES=("${FOUND[@]/#/$REMOTE:$OLD_HOME/./}")
+    REPLACED="$HOME/replaced-by-restore-$(date +%Y%m%d-%H%M%S)"
+
     # As root because only root can read the key; -a keeps the ownership.
-    sudo rsync -aH --numeric-ids --info=progress2 \
-      --exclude=/.dotfiles --exclude=/.cache \
-      -e "ssh ${SSH_OPTS[*]}" \
-      "$REMOTE:$MOUNT/$USER/" "$HOME/" \
-      || die "The restore didn't finish. The old backup is untouched; run this again to continue."
-    RESTORED=true
-    info "Restored $HOME."
+    # Whatever this install already had is moved to $REPLACED, not lost.
+    sudo rsync -aHRs --numeric-ids --backup --backup-dir="$REPLACED" \
+      --exclude='sunshine.log*' -e "ssh ${SSH_OPTS[*]}" \
+      "${SOURCES[@]}" "$HOME/" \
+      || die "The restore didn't finish. The old backup is untouched; run this again."
+    info "Restored from the old backup:"
+    printf '  ~/%s\n' "${FOUND[@]}"
+    if [[ -d "$REPLACED" ]]; then
+      sudo chown -R "$USER:" "$REPLACED"
+      info "The files they replaced are in $REPLACED."
+    fi
+  else
+    warn "The old backup has none of the files this restores."
   fi
 
   ASIDE="$DATASET-$(date +%Y%m%d-%H%M%S)"
   gum confirm "Move the old backup aside, to $ASIDE, so new backups can start?" \
     || die "Left the old backup in place. Backups can't run until it's moved."
   nas "zfs rename '$DATASET' '$ASIDE'"
-  info "The old backup is now $ASIDE."
+  OLD_HOME="$(mountpoint_of "$ASIDE")/$USER"
 fi
 
 #endregion
 
-#region Drop the previous install's key
+sudo systemctl start "$UNIT.service"
+info "Started a backup. Watch it with: journalctl -fu $UNIT"
 
-# The label is only a comment, so match the whole field, and keep the key in
-# use. Written to a new file first and checked: a bad write to this file would
-# lock every host out of the NAS.
-AUTH=/root/.ssh/authorized_keys
-OLD_KEYS=$(nas "awk -v l='$LABEL' -v k='$KEY_BLOB' '\$NF == l && \$2 != k' $AUTH" | grep -c . || true)
-if (( OLD_KEYS > 0 )) \
-  && gum confirm "Remove the previous install's $LABEL key from $NAS?"; then
-  nas "set -e; umask 077
-    awk -v l='$LABEL' -v k='$KEY_BLOB' '!(\$NF == l && \$2 != k)' $AUTH > $AUTH.new
-    grep -qF '$KEY_BLOB' $AUTH.new
-    mv $AUTH.new $AUTH"
-  info "Removed the old key."
-fi
-
-#endregion
-
-if $RESTORED; then
-  info "The first new backup starts at the next quarter past."
-  if [[ "$STATE" == old ]]; then
-    info "Once you're sure nothing is missing, on $NAS: zfs destroy -r $ASIDE"
-  fi
-  if gum confirm "Reboot now, so everything picks up the restored files?"; then
-    sudo systemctl reboot
-  fi
-else
-  sudo systemctl start "$UNIT.service"
-  info "Started a backup. Watch it with: journalctl -fu $UNIT"
+if [[ "$STATE" == old ]]; then
+  info "Log out and back in, so everything picks up the restored files."
+  info "The rest of your old files are on $NAS, in $OLD_HOME. To copy a folder back:"
+  printf '\n  sudo rsync -aH --info=progress2 -e "ssh -i %s" %s:%s/Documents ~/\n\n' \
+    "$KEY" "$REMOTE" "$OLD_HOME"
 fi
