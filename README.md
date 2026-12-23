@@ -82,80 +82,35 @@ Every host encrypts its root with LUKS2. How you get past that at boot differs b
 
 | Host | Unlock | Why |
 | --- | --- | --- |
-| `livingroompc`, `bedroompc` | Clevis: Tang + TPM2 (PCR 0+7) | HTPCs across the room; typing a passphrase on a media box is impractical. Tang means the disk only opens on the home network, the TPM half that it only opens inside this machine's signed boot |
+| `livingroompc`, `bedroompc` | Clevis: Tang + TPM2 (PCR 0+7) | HTPCs across the room, no LUKS prompt. Tang means the disk only opens on the home network, the TPM half that it only opens inside this machine's signed boot |
 | `taylorpc` | Passphrase at a Plymouth prompt | Laptop that leaves the house, so the disk should not open itself |
 
-A fresh install always starts on the passphrase: `install.sh` formats the volume with a passphrase keyslot and nothing else. On the laptop that is the final state and there is nothing more to do. The graphical passphrase prompt comes from the `minimal` Plymouth theme in `nixos/pkgs/plymouth-theme-minimal`, enabled through `myOptions.plymouth`, and it stays the fallback on the HTPCs whenever Clevis cannot unlock.
+A fresh install always starts on the passphrase: `install.sh` formats the volume with a passphrase keyslot and nothing else. On the laptop that is the final state and there is nothing more to do. The Plymouth graphical passphrase prompt is the fallback on the HTPCs whenever Clevis cannot unlock.
 
 ### Network-bound unlock (HTPCs)
 
-The NixOS side is in the repo and builds on every install. `myOptions.clevisTang` (`clevis-tang.nix`) brings the network up in the initrd and runs `clevis-luks-askpass` alongside the passphrase prompt. On `bedroompc`, which has no cable, `myOptions.initrdWifi` (`initrd-wifi.nix`) joins wifi first. The Tang server's address and the PCRs the TPM half binds to are `myOptions.clevisTang.tangUrl` and `pcrIds`; the script below reads them from there.
-
-What no rebuild can produce is the per-install state, and `luks-clevis-autounlock.sh` makes it:
-
-- a Clevis binding in the LUKS header: an `sss` policy that needs both Tang and the TPM to release the key
-- on wifi hosts, `/etc/nixos/initrd-wifi.cred`: the initrd's `wpa_supplicant.conf`, offering WPA2 and WPA3 the way NetworkManager does (6 GHz radios take only WPA3), sealed to this machine's TPM against PCR 7
-
-Do this only **after** `sbctl enroll-keys` and a reboot. Both pieces are bound to PCR 7, and `prepare-secure-boot.sh` generates new Secure Boot keys on every install, so anything bound before enrolling stops working the moment you enrol. The script checks for this and refuses to run early.
-
-On a wifi host, connect to the network the HTPC should join at boot first: the script seals for the SSID NetworkManager is on and asks for its passphrase.
+On the HTPCs, run the below script only after enrolling Secure Boot keys and enabling Secure Boot. On a host that only connects to Wi-Fi, make sure it's on the correct Wi-Fi network that will be used to enable autounlock.
 
 ```sh
 "$HOME/scripts/luks-clevis-autounlock.sh" --enable
 ```
 
-Reboot without touching the keyboard when it finishes. The screen stays black while the initrd reaches Tang, then the system comes up. If it has not unlocked within about 15 seconds the passphrase field appears, and typing into it works as always. To see what happened:
-
-```sh
-journalctl -b -u systemd-cryptsetup@cryptroot -u initrd-wpa-supplicant -u clevis-luks-askpass
-```
-
-The credential is per-install state, so like `hardware-configuration.nix` it lives in `/etc/nixos`, and the update alias and nixos-upgrade copy it into `nixos/hosts/<host>/` before every rebuild (see [Per-host configuration files](#per-host-configuration-files)). The host config only turns initrd wifi on once that copy exists and is tracked by git (`builtins.pathExists`), so a host whose credential has not been sealed yet still builds; it just has no network in the initrd.
-
-`myOptions.initrdWifi.frequencies` limits which radios the initrd will connect on, for a card that cannot finish a connection on one of them (`bedroompc` is 6 GHz only, because its AX211 never completes the handshake on the Archer's 5 GHz radio). It still scans every band. The setting is part of the sealed credential, so run `--enable` after changing it.
-
-`--enable` is idempotent and doubles as the repair command (`--regen` is the same action). It tests each piece by actually unlocking with it and redoes only what fails. After a BIOS update (PCR 0) or a Secure Boot key or dbx change (PCR 7), the HTPC asks for the passphrase once: type it, then run `--enable` again. Changing the wifi password does the same; `--enable` notices because the sealed key no longer matches the password NetworkManager has saved, and re-seals. The same goes for moving or rekeying the Tang server, after changing `tangUrl` if it moved.
-
-Other flags:
-
-```sh
---status         # Secure Boot, config, header and credential state, each tested live; changes nothing
---reseal         # --enable, re-sealing the wifi credential even if it still decrypts
---disable        # remove the Clevis binding; the config still runs clevis, it just finds nothing
---device <path>  # skip the device chooser
---norebuild      # skip nixos-rebuild after sealing the credential
---yes            # assume yes, and trust the Tang server's keys without asking
-```
-
-A `systemd-tpm2` token in the header undercuts all of this. systemd-cryptsetup tries enrolled tokens before it ever asks for a password, so a leftover TPM keyslot opens the disk on its own and Tang is never consulted, whatever crypttab says. `--enable` wipes one if it finds it, and `--status` reports it as drift.
-
-Like the TPM script, it refuses to leave a disk with no passphrase keyslot and backs the LUKS header up to `~/luks-header-backups/` before any destructive change. Move those backups off the machine. A header file plus your passphrase decrypts the disk.
-
-### TPM-only auto-unlock
-
-`scripts/luks-tpm-autounlock.sh` is from before Clevis, when the HTPCs unlocked with a plain TPM2 keyslot (PCR 0+7) that opens the disk wherever the machine boots. No host uses that any more, and nothing in the NixOS config reads the `/etc/nixos/luks-tpm-autounlock.nix` it writes. `--status` and `--disable` are still useful for finding and wiping a leftover TPM keyslot.
-
-Do not run `--enable` anywhere. The keyslot still works without the crypttab option, because systemd-cryptsetup tries enrolled tokens on its own: on `taylorpc` that means a laptop that decrypts for anyone who powers it on, and on the HTPCs it answers before Clevis is asked, quietly replacing the network-bound unlock with a weaker one.
-
 ## Manual Post-Install Steps
 
-What is left once the system is otherwise finished, meaning Secure Boot keys enrolled and, on the HTPCs, network-bound unlock set up. Each of these is state no rebuild can produce: enrollment data, credentials and pairings that live outside both the Nix store and chezmoi, so a reinstall starts with none of it.
+What is left once the system is otherwise finished, meaning Secure Boot keys enrolled and, on the HTPCs, network-bound unlock set up.
 
-### Reconnect the backup
+### Reconnect the backup (all hosts)
 
-All hosts, and **do this first**: it can restore `/home`, which brings back most of what the steps below set up by hand.
-
-Every host sends its `/home` to the NAS hourly (`zfs-backup.nix`). A reinstall breaks that, silently from the desktop's point of view: the new install has a new SSH key the NAS doesn't accept, and a new `/home` that syncoid won't write over the old backup. **Until this is run, the host has no working backup.**
+Every host sends its `/home` to the NAS hourly (`zfs-backup.nix`). A reinstall or new device being setup as an existing host breaks that, because the new install has a new SSH key the NAS doesn't accept, and a new `/home` that syncoid won't write over the old backup. **Until this is run, that host has no working backup.**
 
 ```sh
 "$HOME/scripts/reconnect-backup.sh"
 ```
 
-It prints the new key to paste into Unraid (Users > root > SSH authorized keys, on its own line, keeping the ones already there), and then asks before each of these:
+It prints the new key to paste into Unraid (Users > root > SSH authorized keys, on its own line, keeping the ones already there), restores SSH keys from the NAS host backup, and then asks before each of these:
 
 1. Restore the home directory from the old backup, except `~/.dotfiles` and `~/.cache`. Close your apps first, and reboot when it offers to.
-2. Rename the old backup on the NAS, so new ones can start. It keeps its whole history and never expires, so destroy it once nothing is missing; the script prints the command.
-3. Remove the previous install's key from the NAS.
+2. Rename the old backup on the NAS, so new ones can start. It keeps its whole history and never expires, so it can be manually removed from the NAS when it is no longer needed.
 
 To check a host at any time without changing anything:
 
@@ -165,60 +120,21 @@ To check a host at any time without changing anything:
 
 After a restore, the keyring, wallet and Sunshine steps below should already be done. Check them rather than redoing them.
 
-### Login keyring
+### Login keyring (taylorpc)
 
-`taylorpc` only. The HTPCs authenticate against KWallet under Plasma, and gnome-keyring is not enabled there at all.
-
-`services.gnome.gnome-keyring.enable` in `niri.nix` also turns on `security.pam.services.login.enableGnomeKeyring`, and `login` is the *console* PAM service. The graphical session comes up through greetd, whose stack has no `pam_gnome_keyring` in it, so nothing hands the daemon a password at login. Any keyring that has a password is therefore a prompt you answer by hand, every session, forever. A single TTY login as `taylor` is enough to create one holding the account password.
-
-The fix is a login keyring with an empty password, which the daemon opens by itself:
+`taylorpc` is setup so that the LUKS passphrase is treated like the login password for the computer on cold boots/reboots. When the passphrase is entered, the system boots to the desktop without another lockscreen to authenticate against. Because of this, there is no lock screen to unlock a keyring. As a result, the login and default keyring on `taylorpc` should be blank (on a new PC, opening an app like Google Chrome or Bitwarden should prompt to create the keyring password for the first time). If one is accidentally set, it can be deleted like so:
 
 ```sh
-ls ~/.local/share/keyrings/
 rm -f ~/.local/share/keyrings/login.keyring ~/.local/share/keyrings/user.keystore
 ```
 
-Log out and back in. The next application to ask for the secret service triggers a prompt to create the keyring; on these hosts that is Claude Desktop, which `myOptions.claude-desktop.passwordStore` puts on `gnome-libsecret`. Leave both password fields blank and confirm the unsafe-storage warning.
+Alternatively, the login keyring can be removed with a tool like seahorse.
 
-To reset an existing keyring instead of deleting it:
+### KWallet (HTPCs)
 
-```sh
-nix run nixpkgs#seahorse     # right-click Login > Change Password, leave the new one blank
-```
+On the HTPCs, pretty much the same problem as `taylorpc` exists. The HTPCs automatically login to KDE Plasma with SDDM, so the wallet password must also be created as empty.
 
-The trade is real but small here: an empty password means the keyring is encrypted with nothing, so anything that can read your home directory can read your tokens. That is the bargain autologin already struck. On these hosts the LUKS passphrase at boot is the authentication boundary, and the shell's lock screen is what guards the session after it.
-
-### KWallet
-
-`livingroompc` and `bedroompc` only. There is no gnome login keyring on those hosts; `kdewallet` is the secret store Chrome, NetworkManager and the portals use.
-
-Same structural problem as above with a different daemon. `services.desktopManager.plasma6.enable` wires `pam_kwallet` into the `login` and `kde` PAM services, the console login and the screen locker. Neither runs when SDDM logs you in automatically, and no password is typed for PAM to pass on, so nothing unlocks the wallet at session start.
-
-On a fresh install the first thing to touch the wallet raises the KWallet wizard, whether that is Chrome storing its Safe Storage key or NetworkManager saving a PSK. Take the **no password** option. A wallet with a password means a prompt at every boot on a machine driven by a remote from the couch, and no way to answer it from there.
-
-If a wallet already exists holding your account password, which one TTY login or one screen unlock is enough for `pam_kwallet` to have created, start it over:
-
-```sh
-rm ~/.local/share/kwalletd/kdewallet.kwl ~/.local/share/kwalletd/kdewallet.salt
-```
-
-Log out and back in, then let the wizard run and leave the password empty.
-
-To check which state a wallet is in, force it shut and reopen it from a terminal on the machine itself:
-
-```sh
-QD=$(command -v qdbus6 || command -v qdbus)
-"$QD" org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet.close kdewallet true
-"$QD" org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet.open kdewallet 0 test
-```
-
-A handle straight back means no password. A dialog means there is one.
-
-Be clear about what blank buys and costs here. These two hosts unlock themselves at boot on the home network and then autologin, so a wallet that opens itself is the last of three doors already standing open: anyone who powers the machine on in the house reaches the saved browser keys and the Wi-Fi PSK, not just a desktop. That is the same concession the network-bound unlock makes, taken to its conclusion, and it is the right call for a media box. It is not the right call on the laptop, which is exactly why it keeps the passphrase at boot.
-
-### Sunshine
-
-All hosts.
+### Sunshine (all hosts)
 
 `services.sunshine` starts the daemon with the session and opens the firewall, but the web UI credentials, the TLS certificate and every client pairing live in `~/.config/sunshine/`, which chezmoi does not manage. A reinstall has none of them, and the new certificate invalidates the old pairings anyway.
 
@@ -226,12 +142,7 @@ All hosts.
 systemctl --user status sunshine
 ```
 
-Open <https://localhost:47990>, accept the self-signed certificate warning, and set the web UI username and password on the first-run screen. Without a browser:
-
-```sh
-sunshine --creds <username> <password>
-systemctl --user restart sunshine
-```
+Open <https://localhost:47990>, accept the self-signed certificate warning, and set the web UI username and password on the first-run screen.
 
 Then pair each client: add the host in Moonlight, and enter the PIN it shows on the web UI's PIN tab. Pairing is per client and per install, so every one has to be redone, including the laptop's own `moonlight-qt` against each HTPC, which is the direction that is easy to forget.
 
