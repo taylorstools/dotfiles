@@ -2,7 +2,7 @@
     "animationDuration": 50,
     "attachPanels": true,
     "attachedPanelBorder": false,
-    "barZoomsWithOverview": true,
+    "barZoomsWithOverview": false,
     "blur": true,
     "blurStrength": 75,
     "blurXray": true,

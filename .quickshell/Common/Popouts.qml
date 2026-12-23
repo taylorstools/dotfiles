@@ -20,6 +20,8 @@ Singleton {
     property real trayX: 0
     property string clockTab: "overview"
     property bool settingsOpen: false
+    // Set by the notepad, for who gets the keyboard in niri's overview.
+    property bool notepadOpen: false
     // The right-click menu (Bar/ContextMenu.qml): its screen (null when
     // closed), the point it's placed against on that screen, which way it
     // opens from there ("top", "left" or "right"), and its rows.

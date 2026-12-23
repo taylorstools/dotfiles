@@ -134,8 +134,8 @@ Scope {
     // per screen, as niri only gives focus to the active output's surfaces.
     // On the Top layer because niri prefers the Overlay layer, so every
     // Overlay panel (this launcher too) takes the keyboard from it by itself.
-    // The flyouts are on Top as well, where niri picks the surface mapped
-    // first, so this one has to let go for them. Stays mapped to catch the
+    // The flyouts and the notepad are on Top as well, where niri picks the
+    // surface mapped first, so this one has to let go for them. Stays mapped to catch the
     // first key straight after the overview opens.
     Variants {
         model: Quickshell.screens
@@ -156,7 +156,7 @@ Scope {
 
             WlrLayershell.namespace: "qstest:overview-keys"
             WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.keyboardFocus: Niri.overviewOpen && !Popouts.flyoutOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: Niri.overviewOpen && !Popouts.flyoutOpen && !Popouts.notepadOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             Item {
                 focus: true

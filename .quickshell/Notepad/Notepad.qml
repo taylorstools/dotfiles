@@ -23,6 +23,8 @@ Scope {
     readonly property bool mapped: motion.mapped
     property bool expanded: false
 
+    onShownChanged: Popouts.notepadOpen = shown
+
     // What's on disk for the current tab, so we know when there's something to save.
     property string savedText: ""
     property bool loadingText: false
@@ -291,10 +293,15 @@ Scope {
         color: "transparent"
 
         WlrLayershell.namespace: "qstest:notepad"
-        // Above windows, except in niri's overview, where the Bottom layer zooms
-        // out with the workspace, like the taskbar.
-        WlrLayershell.layer: Niri.overviewZoomed ? WlrLayer.Bottom : WlrLayer.Top
-        WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        // Above windows, and fixed on screen in niri's overview.
+        WlrLayershell.layer: WlrLayer.Top
+        // In the overview it takes the keyboard outright, or typing would go to
+        // the launcher (Launcher.qml's overview-keys window, which lets go).
+        WlrLayershell.keyboardFocus: {
+            if (!root.shown)
+                return WlrKeyboardFocus.None;
+            return Niri.overviewOpen && !Popouts.flyoutOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand;
+        }
 
         onVisibleChanged: {
             if (visible)
