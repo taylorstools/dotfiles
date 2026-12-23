@@ -141,6 +141,30 @@ Do not run `--enable` anywhere. The keyslot still works without the crypttab opt
 
 What is left once the system is otherwise finished, meaning Secure Boot keys enrolled and, on the HTPCs, network-bound unlock set up. Each of these is state no rebuild can produce: enrollment data, credentials and pairings that live outside both the Nix store and chezmoi, so a reinstall starts with none of it.
 
+### Reconnect the backup
+
+All hosts, and **do this first**: it can restore `/home`, which brings back most of what the steps below set up by hand.
+
+Every host sends its `/home` to the NAS hourly (`zfs-backup.nix`). A reinstall breaks that, silently from the desktop's point of view: the new install has a new SSH key the NAS doesn't accept, and a new `/home` that syncoid won't write over the old backup. **Until this is run, the host has no working backup.**
+
+```sh
+"$HOME/scripts/reconnect-backup.sh"
+```
+
+It prints the new key to paste into Unraid (Users > root > SSH authorized keys, on its own line, keeping the ones already there), and then asks before each of these:
+
+1. Restore the home directory from the old backup, except `~/.dotfiles` and `~/.cache`. Close your apps first, and reboot when it offers to.
+2. Rename the old backup on the NAS, so new ones can start. It keeps its whole history and never expires, so destroy it once nothing is missing; the script prints the command.
+3. Remove the previous install's key from the NAS.
+
+To check a host at any time without changing anything:
+
+```sh
+"$HOME/scripts/reconnect-backup.sh" --check
+```
+
+After a restore, the keyring, wallet and Sunshine steps below should already be done. Check them rather than redoing them.
+
 ### Login keyring
 
 `taylorpc` only. The HTPCs authenticate against KWallet under Plasma, and gnome-keyring is not enabled there at all.

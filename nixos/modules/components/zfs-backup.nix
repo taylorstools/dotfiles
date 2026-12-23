@@ -9,6 +9,9 @@
 # until syncoid's key exists and while Tower isn't reachable, so a laptop
 # away from home just catches up the next time it is.
 #
+# After reinstalling a host, run scripts/reconnect-backup.sh: it authorizes the
+# new key, restores /home and moves the old backup out of syncoid's way.
+#
 # One-time setup, per host:
 #   1. Rebuild. syncoid-ssh-key.service creates /var/lib/syncoid/id_ed25519.
 #   2. Add the public key to Tower's root (Users > root > SSH authorized
