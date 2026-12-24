@@ -99,6 +99,22 @@ Singleton {
             // X-ray blur: blurred panels show only the wallpaper behind them,
             // not the windows (niri's background-effect xray).
             "blurXray": true,
+            // Acrylic: x-ray panels take only the wallpaper's hue, at one even
+            // brightness, with grain (Shaders/panel-acrylic.frag). They then use the
+            // four amounts below. acrylicOpacity is their background opacity:
+            // how much of the panel colour (surface tint included) goes over
+            // the picture. All 0..1.
+            "acrylic": false,
+            "acrylicOpacity": 0,
+            "acrylicTint": 0.5,
+            "acrylicLuminosity": 0.96,
+            "acrylicGrain": 0.04,
+            // The full-screen wallpaper of the overview, lock screen and power
+            // menu (Widgets/BlurredWallpaper.qml): how much black goes over it
+            // (0..1), and its blur, 0 (sharp) to 100 on blurStrength's scale.
+            // The defaults are the old effects wallpaper's look.
+            "fullscreenDim": 0.7,
+            "fullscreenBlur": 15,
             // Clipboard: "Clear all" removes pinned entries too, and the
             // history is cleared at login (Taylor's choice);
             // with the first off, pinned entries survive both.
@@ -185,6 +201,13 @@ Singleton {
     property alias attachPanels: adapter.attachPanels
     property alias flyoutRadius: adapter.flyoutRadius
     property alias blurXray: adapter.blurXray
+    property alias acrylic: adapter.acrylic
+    property alias acrylicOpacity: adapter.acrylicOpacity
+    property alias acrylicTint: adapter.acrylicTint
+    property alias acrylicLuminosity: adapter.acrylicLuminosity
+    property alias acrylicGrain: adapter.acrylicGrain
+    property alias fullscreenDim: adapter.fullscreenDim
+    property alias fullscreenBlur: adapter.fullscreenBlur
     property alias clipboardClearPinned: adapter.clipboardClearPinned
     property alias animationDuration: adapter.animationDuration
     property alias nightLight: stateAdapter.nightLight
@@ -276,6 +299,13 @@ Singleton {
             property bool attachPanels: root.defaults.attachPanels
             property int flyoutRadius: root.defaults.flyoutRadius
             property bool blurXray: root.defaults.blurXray
+            property bool acrylic: root.defaults.acrylic
+            property real acrylicOpacity: root.defaults.acrylicOpacity
+            property real acrylicTint: root.defaults.acrylicTint
+            property real acrylicLuminosity: root.defaults.acrylicLuminosity
+            property real acrylicGrain: root.defaults.acrylicGrain
+            property real fullscreenDim: root.defaults.fullscreenDim
+            property int fullscreenBlur: root.defaults.fullscreenBlur
             property bool clipboardClearPinned: root.defaults.clipboardClearPinned
             property int animationDuration: root.defaults.animationDuration
             property real overlayOpacity: root.defaults.overlayOpacity

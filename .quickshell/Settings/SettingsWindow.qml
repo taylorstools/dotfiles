@@ -81,6 +81,13 @@ Scope {
         { "page": "appearance", "label": "Blur behind panels", "terms": "frosted glass background effect" },
         { "page": "appearance", "label": "Blur strength", "terms": "frosted glass amount niri" },
         { "page": "appearance", "label": "X-ray blur", "terms": "xray wallpaper only windows behind see through frosted glass" },
+        { "page": "appearance", "label": "Acrylic", "terms": "windows 11 mica frosted glass blur luminosity noise material" },
+        { "page": "appearance", "label": "Acrylic opacity", "terms": "windows 11 mica dark darker brightness bright transparency background" },
+        { "page": "appearance", "label": "Acrylic tint", "terms": "windows 11 mica muted grey gray colour color amount" },
+        { "page": "appearance", "label": "Acrylic luminosity", "terms": "windows 11 mica brightness even contrast readable" },
+        { "page": "appearance", "label": "Acrylic grain", "terms": "windows 11 mica noise texture" },
+        { "page": "appearance", "label": "Full-screen background blur", "terms": "niri overview lock screen power menu backdrop wallpaper strength sharp" },
+        { "page": "appearance", "label": "Full-screen background dimming", "terms": "niri overview lock screen power menu backdrop wallpaper dark darker brightness" },
         { "page": "appearance", "label": "Surface tint colour", "terms": "color tint accent primary secondary tertiary custom matugen grey gray background panels" },
         { "page": "appearance", "label": "Custom tint colour", "terms": "color hex picker eyedropper tint" },
         { "page": "appearance", "label": "Tint intensity", "terms": "tint amount strength colour color accent surfaces" },
@@ -915,6 +922,7 @@ Scope {
 
                                         SettingRow {
                                             label: "Background opacity"
+                                            description: Wallpaper.xrayBackdrop && Settings.acrylic ? "Acrylic panels use Acrylic opacity instead; this is for windows like this one." : ""
                                             StyledSlider {
                                                 wheelChanges: false
                                                 Layout.preferredWidth: 200
@@ -1032,6 +1040,113 @@ Scope {
                                             Toggle {
                                                 checked: Settings.blurXray
                                                 onToggled: Settings.blurXray = !Settings.blurXray
+                                            }
+                                        }
+
+                                        SettingRow {
+                                            label: "Acrylic"
+                                            description: "Like Windows 11: the wallpaper's colours at a more even brightness, with a little grain, and Acrylic opacity instead of the background opacity. For the taskbar, dock and panels; needs x-ray blur."
+                                            opacity: Wallpaper.xrayBackdrop ? 1 : 0.5
+                                            Toggle {
+                                                checked: Settings.acrylic
+                                                onToggled: Settings.acrylic = !Settings.acrylic
+                                            }
+                                        }
+
+                                        SettingRow {
+                                            label: "Acrylic opacity"
+                                            description: "How much of the panel colour covers the wallpaper. Raise it to darken panels; the surface tint sets that colour."
+                                            visible: Settings.acrylic
+                                            opacity: Wallpaper.xrayBackdrop ? 1 : 0.5
+                                            StyledSlider {
+                                                wheelChanges: false
+                                                Layout.preferredWidth: 200
+                                                value: Settings.acrylicOpacity
+                                                steps: 100
+                                                onMoved: v => Settings.acrylicOpacity = Math.round(v * 100) / 100
+                                            }
+                                            ValueText {
+                                                text: Math.round(Settings.acrylicOpacity * 100) + "%"
+                                            }
+                                        }
+
+                                        SettingRow {
+                                            label: "Acrylic tint"
+                                            description: "Mutes the wallpaper's colours; 100% is plain grey."
+                                            visible: Settings.acrylic
+                                            opacity: Wallpaper.xrayBackdrop ? 1 : 0.5
+                                            StyledSlider {
+                                                wheelChanges: false
+                                                Layout.preferredWidth: 200
+                                                value: Settings.acrylicTint
+                                                steps: 100
+                                                onMoved: v => Settings.acrylicTint = Math.round(v * 100) / 100
+                                            }
+                                            ValueText {
+                                                text: Math.round(Settings.acrylicTint * 100) + "%"
+                                            }
+                                        }
+
+                                        SettingRow {
+                                            label: "Acrylic luminosity"
+                                            description: "How far brightness is evened out. Lower lets bright parts of the wallpaper through, which makes text harder to read."
+                                            visible: Settings.acrylic
+                                            opacity: Wallpaper.xrayBackdrop ? 1 : 0.5
+                                            StyledSlider {
+                                                wheelChanges: false
+                                                Layout.preferredWidth: 200
+                                                value: Settings.acrylicLuminosity
+                                                steps: 100
+                                                onMoved: v => Settings.acrylicLuminosity = Math.round(v * 100) / 100
+                                            }
+                                            ValueText {
+                                                text: Math.round(Settings.acrylicLuminosity * 100) + "%"
+                                            }
+                                        }
+
+                                        SettingRow {
+                                            label: "Acrylic grain"
+                                            visible: Settings.acrylic
+                                            opacity: Wallpaper.xrayBackdrop ? 1 : 0.5
+                                            StyledSlider {
+                                                wheelChanges: false
+                                                Layout.preferredWidth: 200
+                                                value: Settings.acrylicGrain / 0.2
+                                                steps: 40
+                                                onMoved: v => Settings.acrylicGrain = Math.round(v * 40) / 200
+                                            }
+                                            ValueText {
+                                                text: Settings.acrylicGrain === 0 ? "Off" : (Math.round(Settings.acrylicGrain * 1000) / 10) + "%"
+                                            }
+                                        }
+
+                                        SettingRow {
+                                            label: "Full-screen background blur"
+                                            description: "How blurred the wallpaper behind the overview, lock screen and power menu is, separate from the panels' blur strength."
+                                            StyledSlider {
+                                                wheelChanges: false
+                                                Layout.preferredWidth: 200
+                                                value: Settings.fullscreenBlur / 100
+                                                steps: 100
+                                                onMoved: v => Settings.fullscreenBlur = Math.round(v * 100)
+                                            }
+                                            ValueText {
+                                                text: Settings.fullscreenBlur === 0 ? "Off" : Settings.fullscreenBlur
+                                            }
+                                        }
+
+                                        SettingRow {
+                                            label: "Full-screen background dimming"
+                                            description: "How dark the wallpaper behind the overview, lock screen and power menu is. The taskbar, dock and panels stay as they are."
+                                            StyledSlider {
+                                                wheelChanges: false
+                                                Layout.preferredWidth: 200
+                                                value: Settings.fullscreenDim
+                                                steps: 100
+                                                onMoved: v => Settings.fullscreenDim = Math.round(v * 100) / 100
+                                            }
+                                            ValueText {
+                                                text: Settings.fullscreenDim === 0 ? "Off" : Math.round(Settings.fullscreenDim * 100) + "%"
                                             }
                                         }
 
@@ -1434,11 +1549,9 @@ Scope {
                                         }
 
                                         StyledText {
-                                            Layout.fillWidth: true
-                                            text: "Running apps: how app labels shrink when many windows are open, so the list doesn't run into the tray and clock."
-                                            color: Theme.surfaceVariantText
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            wrapMode: Text.Wrap
+                                            Layout.topMargin: Theme.spacingM
+                                            text: "Running apps"
+                                            font.pixelSize: Theme.fontSizeLarge
                                         }
 
                                         SettingRow {
@@ -1466,6 +1579,20 @@ Scope {
                                                 checked: Settings.runningAppsGroupByApp
                                                 onToggled: Settings.runningAppsGroupByApp = !Settings.runningAppsGroupByApp
                                             }
+                                        }
+
+                                        StyledText {
+                                            Layout.topMargin: Theme.spacingM
+                                            text: "Running app labels"
+                                            font.pixelSize: Theme.fontSizeLarge
+                                        }
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: "How labels shrink when many windows are open, so the list doesn't run into the tray and clock."
+                                            color: Theme.surfaceVariantText
+                                            font.pixelSize: Theme.fontSizeSmall
+                                            wrapMode: Text.Wrap
                                         }
 
                                         SettingRow {

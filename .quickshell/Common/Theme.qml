@@ -62,6 +62,9 @@ Singleton {
     readonly property real surfaceOpacity: Math.max(0.3, Math.min(1, Number(Settings.surfaceOpacity) || 0.8))
     readonly property color barBackground: withAlpha(surfaceContainer, surfaceOpacity)
     readonly property color popupBackground: withAlpha(surfaceContainer, surfaceOpacity)
+    // What acrylic panels (Settings.acrylic) take their brightness from:
+    // surface_container with the surface tint, so a dark tint darkens them.
+    readonly property color acrylicBase: tint(pick("surface_container", "#1d2024"))
     readonly property color widgetText: surfaceText
     readonly property color widgetHover: {
         const blended = blend(surfaceContainer, primary, 0.1);

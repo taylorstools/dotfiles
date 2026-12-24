@@ -186,7 +186,7 @@ Scope {
                 color: "black"
             }
 
-            // The blurred, darkened wallpaper (the old effects wallpaper). Already
+            // The same background as the overview and lock screen. Already
             // decoded for the overview backdrop (Wallpaper/Backdrop.qml), so
             // opening never waits on it.
             BlurredWallpaper {

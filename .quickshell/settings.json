@@ -1,10 +1,15 @@
 {
+    "acrylic": true,
+    "acrylicGrain": 0.02,
+    "acrylicLuminosity": 0.5,
+    "acrylicOpacity": 0.5,
+    "acrylicTint": 0.3,
     "animationDuration": 50,
     "attachPanels": true,
     "attachedPanelBorder": false,
     "barZoomsWithOverview": false,
     "blur": true,
-    "blurStrength": 75,
+    "blurStrength": 100,
     "blurXray": true,
     "borderColor": "primary",
     "borderColorCustom": "#ffffff",
@@ -32,6 +37,8 @@
     "flyoutRadius": 12,
     "fontFamily": "Inter",
     "fontWeight": "medium",
+    "fullscreenBlur": 35,
+    "fullscreenDim": 0.7,
     "keyPressEntries": [
         {
             "cmd": "qs ipc call runner toggle",

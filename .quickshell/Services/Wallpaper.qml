@@ -85,50 +85,9 @@ Singleton {
     property string colorsPath: ""
     readonly property bool colorsCurrent: colorsPath === path
 
-    // Each wallpaper's own width in pixels, read when it becomes the
-    // wallpaper: the effects blur (Widgets/BlurredWallpaper.qml) is measured
-    // in the picture's pixels, as ImageMagick's was.
-    property var imageWidths: ({})
-
-    function measure(p) {
-        if (!p || imageWidths[p] !== undefined)
-            return;
-        if (sizer.running) {
-            sizer.queued = p;
-            return;
-        }
-        sizer.forPath = p;
-        sizer.running = true;
-    }
-
-    Process {
-        id: sizer
-        property string forPath: ""
-        property string queued: ""
-        command: ["magick", "identify", "-ping", "-format", "%w", forPath + "[0]"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const widths = Object.assign({}, root.imageWidths);
-                widths[sizer.forPath] = parseInt(text) || 0;
-                root.imageWidths = widths;
-            }
-        }
-        onRunningChanged: {
-            if (!running && queued) {
-                const p = queued;
-                queued = "";
-                root.measure(p);
-            }
-        }
-    }
-
-    onPathChanged: {
-        regenerate.restart();
-        measure(path);
-    }
+    onPathChanged: regenerate.restart()
     onStartupPendingChanged: regenerate.restart()
     Component.onCompleted: {
-        measure(path);
         if (sessionMarkerFile.text() === "") {
             Quickshell.execDetached(["sh", "-c", 'echo 1 > "$1"', "sh", sessionMarker]);
             startupPending = true;

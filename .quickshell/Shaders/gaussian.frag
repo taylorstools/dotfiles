@@ -1,7 +1,7 @@
 #version 440
 // One pass of a true Gaussian blur, run once across and once down by
-// Widgets/BlurredWallpaper.qml, which also darkens on the second pass (dim:
-// the factor the colour is multiplied by, 1 = none). Taps reach 4 sigma, and
+// Widgets/BlurredWallpaper.qml and Widgets/WallpaperBackdrop.qml. dim is a
+// factor the colour is multiplied by; both leave it at 1. Taps reach 4 sigma, and
 // the texture clamps at its edges, so the edge pixels repeat beyond the
 // picture as with ImageMagick's -blur.
 //

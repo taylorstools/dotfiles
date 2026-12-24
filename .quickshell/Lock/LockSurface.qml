@@ -5,7 +5,7 @@ import qs.Services
 import qs.Widgets
 
 // What one screen of the lock shows, a copy of Taylor's hyprlock.conf
-// (dot_config/hypr before the switch): the effects wallpaper, date and time,
+// (dot_config/hypr before the switch): the blurred wallpaper, date and time,
 // the user, the password field, battery bottom left and power icons bottom
 // right. Sizes are written as they were on the 2880x1800 laptop screen, in
 // hyprlock's pixels and font points; hp() and fp() scale them to this screen,
@@ -73,7 +73,7 @@ Item {
         color: "black"
     }
 
-    // Blurred and darkened (the old effects wallpaper). A new one while
+    // The same background as the overview and power menu. A new one while
     // locked (the auto-change runs under the lock) fades in once the colours
     // are ready too, and the Lock fades the colours with it.
     BlurredWallpaper {
