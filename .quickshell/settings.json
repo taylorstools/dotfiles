@@ -37,8 +37,8 @@
     "flyoutRadius": 12,
     "fontFamily": "Inter",
     "fontWeight": "medium",
-    "fullscreenBlur": 35,
-    "fullscreenDim": 0.7,
+    "fullscreenBlur": 20,
+    "fullscreenDim": 0.55,
     "keyPressEntries": [
         {
             "cmd": "qs ipc call runner toggle",
