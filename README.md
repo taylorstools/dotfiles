@@ -101,7 +101,7 @@ What is left once the system is otherwise finished, meaning Secure Boot keys enr
 
 ### Reconnect the backup (all hosts)
 
-Every host sends its `/home` to the NAS hourly (`zfs-backup.nix`). A reinstall or new device being setup as an existing host breaks that, because the new install has a new SSH key the NAS doesn't accept, and a new `/home` that syncoid won't write over the old backup. **Until this is run, that host has no working backup.**
+Every host sends its `/home` to the NAS hourly (`zfs-backup.nix`). A reinstall or new device being setup as an existing host breaks that, because the new install has a new SSH key the NAS doesn't accept, and a new `/home` that syncoid won't write over the old backup. **Until this is run, that host has no working backup.** On the HTPCs that includes the Ventoy USB backup, which uses the same key.
 
 ```sh
 "$HOME/scripts/reconnect-backup.sh"
@@ -109,7 +109,7 @@ Every host sends its `/home` to the NAS hourly (`zfs-backup.nix`). A reinstall o
 
 It prints the new key to paste into Unraid (Users > root > SSH authorized keys, on its own line, keeping the ones already there), then:
 
-1. Restores SSH and GPG keys, keyrings and wallets, Sunshine and Moonlight pairings, and Remmina connections from the old backup, without asking. Anything it replaces is kept in `~/replaced-by-restore-<date>`.
+1. Restores SSH and GPG keys, keyrings and wallets, Sunshine and Moonlight pairings, Remmina connections, and Claude's login, settings and Code/Cowork sessions from the old backup, without asking. Quit Claude Desktop first. Anything it replaces is kept in `~/replaced-by-restore-<date>`.
 2. Asks to rename the old backup on the NAS, so new ones can start. It keeps its whole history and never expires, so it can be manually removed from the NAS when it is no longer needed.
 
 Everything else in the home directory is restored by hand from the renamed backup. The script prints the command to copy a folder back. Log out and back in when it finishes.

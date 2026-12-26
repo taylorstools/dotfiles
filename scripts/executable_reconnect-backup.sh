@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Reconnect a freshly installed host to its backup on the NAS, and restore SSH
-# keys and other saved logins from it. The NixOS side is zfs-backup.nix.
+# keys, other saved logins and Claude's sessions from it. The NixOS side is
+# zfs-backup.nix.
 #
 # A reinstall leaves two things no rebuild can fix:
 #   - syncoid has a new SSH key, which the NAS doesn't accept yet. The old key
@@ -48,8 +49,8 @@ SOURCE="zroot/home"
 KEY="/var/lib/syncoid/id_ed25519"
 UNIT="syncoid-zroot-home"
 
-# Restored without asking, whichever of them the backup has: small, and no
-# rebuild or chezmoi apply can recreate them. The keyrings also hold the keys
+# Restored without asking, whichever of them the backup has: fairly small, and
+# no rebuild or chezmoi apply can recreate them. The keyrings also hold the keys
 # browsers and Electron apps encrypt their logins with, so a profile copied
 # back by hand later still opens.
 RESTORE=(
@@ -61,6 +62,21 @@ RESTORE=(
   ".config/Moonlight Game Streaming Project"
   .config/remmina           # the key its saved passwords are encrypted with
   .local/share/remmina      # saved connections
+  .claude                   # Claude Code transcripts, memory, settings
+  .claude.json
+  .config/Claude            # Claude Desktop: login, Code and Cowork sessions
+)
+
+# Left out of the above: logs, caches, what Claude downloads again by itself
+# (its VM image and Claude Code binaries), and the lock of the copy of Claude
+# that was running when the backup was made.
+EXCLUDE=(
+  'sunshine.log*'
+  /.config/Claude/vm_bundles
+  /.config/Claude/claude-code
+  /.config/Claude/claude-code-vm
+  '/.config/Claude/Singleton*'
+  '/.config/Claude/**Cache/'
 )
 
 info() { gum log --level info  "$@"; }
@@ -171,14 +187,25 @@ if [[ "$STATE" == old ]]; then
   # rsync fails on a source that doesn't exist, and no host has all of them.
   mapfile -t FOUND < <(nas "cd '$OLD_HOME' && ls -d -- $(printf '%q ' "${RESTORE[@]}") 2>/dev/null")
   if (( ${#FOUND[@]} > 0 )); then
+    # It would go on writing to its databases while they're replaced.
+    if [[ " ${FOUND[*]} " == *" .config/Claude "* ]] \
+      && pgrep -u "$USER" -f lib/claude-desktop/ >/dev/null; then
+      die "Claude Desktop is open. Quit it, from the tray too, and run this again."
+    fi
+
     # "/./" with -R: keep the path from there on, so .config/x lands in .config.
     SOURCES=("${FOUND[@]/#/$REMOTE:$OLD_HOME/./}")
     REPLACED="$HOME/replaced-by-restore-$(date +%Y%m%d-%H%M%S)"
 
     # As root because only root can read the key; -a keeps the ownership.
-    # Whatever this install already had is moved to $REPLACED, not lost.
-    sudo rsync -aHRs --numeric-ids --backup --backup-dir="$REPLACED" \
-      --exclude='sunshine.log*' -e "ssh ${SSH_OPTS[*]}" \
+    # --delete makes each folder what it was in the backup: Claude's databases
+    # are sets of files that break if two installs' are mixed. It only reaches
+    # inside the folders listed, and whatever this install already had there is
+    # moved to $REPLACED, not lost. -c because some of those files always have
+    # the same size, so size and time alone could take two for the same.
+    sudo rsync -aHRsc --numeric-ids --info=progress2 \
+      --delete --backup --backup-dir="$REPLACED" \
+      "${EXCLUDE[@]/#/--exclude=}" -e "ssh ${SSH_OPTS[*]}" \
       "${SOURCES[@]}" "$HOME/" \
       || die "The restore didn't finish. The old backup is untouched; run this again."
     info "Restored from the old backup:"

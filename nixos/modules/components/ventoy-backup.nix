@@ -1,41 +1,46 @@
-
-# Before the first run, create the credentials file if it doesn't exist:
-#   sudo install -m 0600 -o root -g root /dev/null /etc/ventoy-backup-smb.cred
-#   sudo tee /etc/ventoy-backup-smb.cred >/dev/null <<'EOF'
-#   username=taylor
-#   password=YOUR_PASSWORD
-#   EOF
+# Hourly mirror of the Ventoy USB drive to the NAS, whenever it's plugged in.
+#
+# Goes over SSH with the key syncoid already has there (zfs-backup.nix), so
+# there is no password to store. After a reinstall it fails until
+# scripts/reconnect-backup.sh has been run, the same as the /home backup.
 #
 # Dry run:
 #   sudo ventoy-backup --dry-run
 
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
+  nas = config.myOptions.zfsBackup.replication;
+
   ventoy-backup = pkgs.writeShellApplication {
     name = "ventoy-backup";
-    runtimeInputs = with pkgs; [ util-linux rsync coreutils findutils cifs-utils bash ];
+    runtimeInputs = with pkgs; [ util-linux rsync coreutils findutils openssh bash ];
     text = ''
       # Config
       SrcUuid="4E21-0000"                       # PC Toolkit (exFAT) volume serial
-      SmbShare="//tower.lan/taylornas"          # CIFS share root (Unraid "Tower")
-      SmbSubdir="Ventoy Backup"                 # folder within the share
-      CredFile="/etc/ventoy-backup-smb.cred"    # root:root 0600, NOT in git
+      NasHost="${nas.host}"
+      NasUser="${nas.user}"
+      DstDir="/mnt/user/TaylorNAS/Ventoy Backup"  # in the TaylorNAS share
+      SshKey="/var/lib/syncoid/id_ed25519"      # see zfs-backup.nix
       WorkDir="/run/ventoy-backup"
       SrcMnt="$WorkDir/src"
-      DstMnt="$WorkDir/dst"
 
-      # rsync options: mirror an exFAT source onto a CIFS target.
-      # Drop perms/owner/group (meaningless across exFAT and CIFS) and widen the
-      # mtime window so FAT-style timestamp rounding doesn't re-copy everything.
+      SshOpts=(-i "$SshKey" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10)
+
+      # rsync options: mirror an exFAT source onto the NAS.
+      # exFAT has no owners or modes, and this logs in as root, so set the ones
+      # files get when written through the share; anything else and the share
+      # couldn't edit them. The wider mtime window is so FAT-style timestamp
+      # rounding doesn't re-copy everything.
       # shellcheck disable=SC2016  # $RECYCLE.BIN must stay literal, not expand
       RsyncArgs=(
-        -rt --modify-window=1
-        --no-perms --no-owner --no-group
+        -rtpogs --modify-window=1
+        --chown=taylor:users '--chmod=D777,F766'
         --delete
         --exclude='System Volume Information'
         --exclude='$RECYCLE.BIN'
         --info=stats2
+        -e "ssh ''${SshOpts[*]}"
       )
 
       if [[ "''${1:-}" == "--dry-run" ]]; then
@@ -67,9 +72,6 @@ let
 
       # Always tear down anything we mounted, even on error.
       cleanup() {
-        if mountpoint -q "$DstMnt"; then
-          umount "$DstMnt" || true
-        fi
         if [[ "$WeMountedSrc" -eq 1 ]] && mountpoint -q "$SrcMnt"; then
           umount "$SrcMnt" || true
         fi
@@ -87,37 +89,27 @@ let
         exit 1
       fi
 
-      # Skip cleanly if the NAS isn't reachable (e.g. this machine is off the
-      # home network) instead of hanging on the CIFS mount's connect timeout.
-      ServerHost="''${SmbShare#//}"
-      ServerHost="''${ServerHost%%/*}"
-      if ! timeout 5 bash -c "echo > /dev/tcp/$ServerHost/445" 2>/dev/null; then
-        echo "NAS $ServerHost:445 not reachable; skipping this run."
+      # Skip cleanly if the NAS isn't reachable, e.g. while it reboots.
+      if ! timeout 5 bash -c "echo > /dev/tcp/$NasHost/22" 2>/dev/null; then
+        echo "NAS $NasHost:22 not reachable; skipping this run."
         exit 0
       fi
 
-      # Mount the SMB destination.
-      if [[ ! -f "$CredFile" ]]; then
-        echo "ERROR: credentials file $CredFile is missing." >&2
+      # rsync would create a missing destination and copy everything into it.
+      if ! ssh -n "''${SshOpts[@]}" "$NasUser@$NasHost" "test -d '$DstDir'"; then
+        echo "ERROR: can't open $DstDir on $NasHost. If the login was refused, run reconnect-backup.sh." >&2
         exit 1
       fi
-      mkdir -p "$DstMnt"
-      echo "Mounting SMB share: $SmbShare -> $DstMnt"
-      mount -t cifs "$SmbShare" "$DstMnt" \
-        -o "credentials=$CredFile,iocharset=utf8,nounix,file_mode=0644,dir_mode=0755"
 
-      DstDir="$DstMnt/$SmbSubdir"
-      mkdir -p "$DstDir"
-
-      echo "Backup: $MountedSrc/  ->  $DstDir/"
-      rsync "''${RsyncArgs[@]}" "$MountedSrc/" "$DstDir/"
+      echo "Backup: $MountedSrc/  ->  $NasHost:$DstDir/"
+      rsync "''${RsyncArgs[@]}" "$MountedSrc/" "$NasUser@$NasHost:$DstDir/"
       echo "Backup complete."
     '';
   };
 in
 {
-  # Kernel support for the filesystems we mount at run time.
-  boot.supportedFilesystems = [ "cifs" "exfat" ];
+  # Kernel support for the drive's filesystem, mounted at run time.
+  boot.supportedFilesystems = [ "exfat" ];
 
   # Make `sudo ventoy-backup --dry-run` available from a shell.
   environment.systemPackages = [ ventoy-backup ];
