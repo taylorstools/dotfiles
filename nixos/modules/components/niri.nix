@@ -1,5 +1,23 @@
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
+let
+  # Qt 6 apps use GNOME's file dialog (through xdg-desktop-portal) only under
+  # Qt's xdgdesktopportal theme; under niri's gtk3 (misc.kdl) they show GTK's.
+  # That theme takes its icons, colours and font from the gtk3 one only if the
+  # desktop's name has GNOME in it. Set per app, since other apps go by the
+  # desktop's name too. hiPrio puts the wrapper ahead of the plain package,
+  # which default.nix installs on every host.
+  withGnomeFileDialog = bin: package: lib.hiPrio (pkgs.symlinkJoin {
+    name = "${lib.getName package}-gnome-file-dialog";
+    paths = [ package ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram "$out/bin/${bin}" \
+        --set QT_QPA_PLATFORMTHEME xdgdesktopportal \
+        --set XDG_CURRENT_DESKTOP niri:GNOME
+    '';
+  });
+in
 {
   imports = [
     ./keyd.nix
@@ -55,6 +73,20 @@
           chmod +x "$out/bin/niri-session"
         '';
       };
+
+      # Nautilus is GNOME's file dialog. It crashes, and no dialog shows, when
+      # the app gives an X11 parent window, which VLC (Qt 5) does even on
+      # Wayland: it then uses Mutter's X11 protocol without checking that the
+      # compositor has it, and niri doesn't. Builds from source, about half a
+      # minute. Only a warning if the line is gone, so an upgrade still goes
+      # through; drop this once `vlc`, Ctrl+O works without it.
+      nautilus = prev.nautilus.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace subprojects/libgxdp/src/gxdp-wayland.c --replace-warn \
+            "  mutter_x11_interop_set_x11_parent (x11_interop, wl_surface, parent_xid);" \
+            "  if (x11_interop) mutter_x11_interop_set_x11_parent (x11_interop, wl_surface, parent_xid);"
+        '';
+      });
     })
   ];
 
@@ -105,5 +137,7 @@
     xed-editor
     xsettingsd
     xwayland-satellite
-  ];
+    (withGnomeFileDialog "qbittorrent" qbittorrent)
+  ] ++ lib.optional config.programs.obs-studio.enable
+    (withGnomeFileDialog "obs" config.programs.obs-studio.finalPackage);
 }

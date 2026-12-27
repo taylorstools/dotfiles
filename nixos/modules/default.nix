@@ -17,7 +17,6 @@
     ./components/mission-center.nix
     ./components/plymouth.nix
     ./components/printing.nix
-    ./components/python-doc-fix.nix
     ./components/secure-boot.nix
     ./components/ssh.nix
     ./components/sunshine.nix

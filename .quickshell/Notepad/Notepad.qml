@@ -1,10 +1,10 @@
 import QtQuick
-import QtQuick.Dialogs
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Common
+import qs.FilePicker
 import qs.Services
 import qs.Widgets
 
@@ -134,36 +134,29 @@ Scope {
             flush();
     }
 
-    // Qt's file dialog, which the gtk3 platform theme (quickshell.service)
-    // shows as GTK's file chooser. It's a normal window and the notepad sits
-    // on the layer above windows, so the notepad slides away until it closes.
+    // The file dialog is a normal window and the notepad sits on the layer
+    // above windows, so the notepad slides away until it closes.
     function pickFile(kind) {
-        if (openDialog.visible || saveDialog.visible)
+        if (picker.active)
             return;
-        // GTK aborts the whole shell without its GSettings schemas, which
-        // quickshell.nix's wrapper around qs adds.
-        if (!(Quickshell.env("XDG_DATA_DIRS") ?? "").includes("/gsettings-schemas/gtk+3")) {
-            errorText = "No file chooser: qs is missing GTK's schemas (quickshell.nix)";
-            return;
-        }
         flush();
         rememberPosition();
         renamingIndex = -1;
         errorText = "";
+        shown = false;
+        picker.kind = kind;
         if (kind === "save") {
             const title = NotepadStore.currentTab?.title ?? "Untitled";
             const name = title.includes(".") ? title : title + ".txt";
-            saveDialog.currentFolder = "file://" + NotepadStore.home + "/Documents";
-            saveDialog.selectedFile = "file://" + NotepadStore.home + "/Documents/" + name;
+            picker.saveFile("Save As", NotepadStore.home + "/Documents", name);
+        } else {
+            picker.openFiles("Open", NotepadStore.home);
         }
-        shown = false;
-        (kind === "save" ? saveDialog : openDialog).open();
     }
 
     // The dialog asks before replacing a file.
-    function pickDone(kind, urls) {
+    function pickDone(kind, paths) {
         show();
-        const paths = urls.map(url => decodeURIComponent(url.toString().replace(/^file:\/\//, "")));
         if (paths.length === 0)
             return;
         if (kind === "open")
@@ -228,22 +221,10 @@ Scope {
         onSaveFailed: root.errorText = "Couldn't write " + path
     }
 
-    // Two dialogs: GTK won't switch one from picking several files to saving.
-    FileDialog {
-        id: openDialog
-        title: "Open"
-        fileMode: FileDialog.OpenFiles
-        currentFolder: "file://" + NotepadStore.home
-        onAccepted: root.pickDone("open", Array.from(selectedFiles))
-        onRejected: root.pickDone("open", [])
-    }
-
-    FileDialog {
-        id: saveDialog
-        title: "Save As"
-        fileMode: FileDialog.SaveFile
-        onAccepted: root.pickDone("save", [selectedFile])
-        onRejected: root.pickDone("save", [])
+    FilePicker {
+        id: picker
+        property string kind
+        onDone: paths => root.pickDone(kind, paths)
     }
 
     Component {

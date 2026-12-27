@@ -1,10 +1,10 @@
 import QtQuick
-import QtQuick.Dialogs
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Common
+import qs.FilePicker
 import qs.Services
 import qs.Widgets
 
@@ -102,21 +102,12 @@ Scope {
             saveQueue = saveQueue.concat([shot]);
             return;
         }
-        // GTK's file chooser aborts the whole shell without its GSettings
-        // schemas, which quickshell.nix's wrapper around qs adds.
-        if (!(Quickshell.env("XDG_DATA_DIRS") ?? "").includes("/gsettings-schemas/gtk+3")) {
-            notifyError("save", "Couldn't save screenshot", "No file chooser: qs is missing GTK's schemas (quickshell.nix)");
-            shot.finish();
-            return;
-        }
         saving = shot;
         // An open flyout (the notification centre, where Save may have been
         // clicked) sits above windows and holds the keyboard.
         Popouts.closeFlyouts();
         Quickshell.execDetached(["mkdir", "-p", saveDir]);
-        saveDialog.currentFolder = "file://" + saveDir;
-        saveDialog.selectedFile = "file://" + saveDir + "/Screenshot_" + shot.stamp + ".png";
-        saveDialog.open();
+        picker.saveFile("Save As", saveDir, "Screenshot_" + shot.stamp + ".png", "PNG images (*.png)");
     }
 
     function saveDone() {
@@ -320,22 +311,20 @@ Scope {
         }
     }
 
-    // GTK's file chooser (Qt's dialog under the gtk3 platform theme); niri's
-    // rules float "Save As" at 1000x650.
-    FileDialog {
-        id: saveDialog
-        title: "Save As"
-        fileMode: FileDialog.SaveFile
-        nameFilters: ["PNG images (*.png)"]
-        onAccepted: {
-            let target = decodeURIComponent(selectedFile.toString().replace(/^file:\/\//, ""));
+    FilePicker {
+        id: picker
+        onDone: paths => {
+            if (paths.length === 0) {
+                root.saveDone();
+                return;
+            }
+            let target = paths[0];
             if (!/\.png$/i.test(target))
                 target += ".png";
             copy.target = target;
             copy.command = ["cp", "-f", root.saving.file, target];
             copy.running = true;
         }
-        onRejected: root.saveDone()
     }
 
     // Only a failed save gets a notification.
