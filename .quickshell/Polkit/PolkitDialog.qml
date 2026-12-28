@@ -51,8 +51,7 @@ Scope {
             right: true
         }
         exclusionMode: ExclusionMode.Ignore
-        // Dims the screen so the prompt reads as a system dialog.
-        color: Theme.withAlpha("#000000", 0.35 * motion.progress)
+        color: "transparent"
 
         WlrLayershell.namespace: "qstest:polkit"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -62,7 +61,35 @@ Scope {
             if (visible) {
                 password.text = "";
                 password.forceActiveFocus();
+                applyBlur();
             }
+        }
+
+        Item {
+            // Follows the panel's open/close scaling, so the blur grows with it.
+            Region {
+                id: blurRegion
+                x: panel.x + panel.width * (1 - panel.scale) / 2
+                y: panel.y + panel.height * (1 - panel.scale) / 2
+                width: panel.width * panel.scale
+                height: panel.height * panel.scale
+            }
+        }
+
+        // Re-apply when blur is switched in the settings window.
+        Connections {
+            target: Settings
+            function onBlurChanged() {
+                window.applyBlur();
+            }
+        }
+
+        function applyBlur() {
+            // Region.radius only exists in newer Quickshell builds.
+            if ("radius" in blurRegion)
+                blurRegion.radius = panel.radius;
+            if (window.BackgroundEffect !== undefined)
+                window.BackgroundEffect.blurRegion = Settings.blur && !Wallpaper.xrayBackdrop ? blurRegion : null;
         }
 
         // A new request (or a retry after a wrong password) starts empty.
@@ -79,11 +106,18 @@ Scope {
         Rectangle {
             id: panel
 
+            // X-ray: the blurred wallpaper under the panel's colour.
+            WallpaperBackdrop {
+                id: backdrop
+                window: window
+                onActiveChanged: window.applyBlur()
+            }
+
             anchors.centerIn: parent
             width: 420
             height: content.implicitHeight + Theme.spacingL * 2
             radius: Theme.cornerRadius
-            color: Theme.popupBackground
+            color: backdrop.panelColor
             border.width: 1
             border.color: Theme.blurBorder
             opacity: motion.progress

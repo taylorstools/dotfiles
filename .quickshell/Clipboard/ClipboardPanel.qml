@@ -189,7 +189,7 @@ Scope {
             scale: 0.95 + 0.05 * motion.progress
 
             readonly property real rowHeight: 46
-            readonly property real pad: Theme.spacingS
+            readonly property real pad: Theme.spacingL
 
             anchors.centerIn: parent
             width: Config.launcherWidth
@@ -204,152 +204,104 @@ Scope {
                 anchors.fill: parent
             }
 
-            RowLayout {
+            InputField {
                 id: header
 
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: panel.pad
-                height: 44
-                spacing: panel.pad
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    // On the panel's own background, underlined.
-                    color: "transparent"
-
-                    InputUnderline {}
-
-                    MaterialIcon {
-                        id: searchIcon
-                        anchors.left: parent.left
-                        anchors.leftMargin: Theme.spacingM
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "search"
-                        size: 20
-                        color: Theme.surfaceVariantText
-                    }
-
-                    TextInput {
-                        id: searchInput
-                        anchors.left: searchIcon.right
-                        anchors.leftMargin: Theme.spacingS
-                        anchors.right: parent.right
-                        anchors.rightMargin: Theme.spacingM
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.surfaceText
-                        selectionColor: Theme.primarySelected
-                        selectedTextColor: Theme.surfaceText
-                        font.family: Theme.fontFamily
-                        font.weight: Theme.fontWeight
-                        font.pixelSize: Theme.fontSizeLarge
-                        clip: true
-                        focus: true
-
-                        onTextChanged: {
-                            root.query = text;
-                            list.currentIndex = 0;
-                        }
-
-                        Keys.onPressed: event => {
-                            const count = list.count;
-                            const ctrl = event.modifiers & Qt.ControlModifier;
-                            if (ctrl && event.key === Qt.Key_P) {
-                                if (root.current)
-                                    ClipboardHistory.togglePin(root.current.id);
-                                event.accepted = true;
-                                return;
-                            }
-                            switch (event.key) {
-                            case Qt.Key_Escape:
-                                root.hide();
-                                break;
-                            case Qt.Key_Return:
-                            case Qt.Key_Enter:
-                                root.paste(root.current);
-                                break;
-                            case Qt.Key_Down:
-                            case Qt.Key_Tab:
-                                if (count > 0)
-                                    list.currentIndex = (list.currentIndex + 1) % count;
-                                break;
-                            case Qt.Key_Up:
-                            case Qt.Key_Backtab:
-                                if (count > 0)
-                                    list.currentIndex = (list.currentIndex - 1 + count) % count;
-                                break;
-                            case Qt.Key_Delete:
-                                if (root.current)
-                                    ClipboardHistory.remove(root.current.id);
-                                break;
-                            default:
-                                return;
-                            }
-                            event.accepted = true;
-                        }
-
-                        StyledText {
-                            anchors.fill: parent
-                            visible: searchInput.text === ""
-                            text: "Search clipboard"
-                            color: Theme.withAlpha(Theme.surfaceText, 0.45)
-                            font.pixelSize: Theme.fontSizeLarge
-                        }
-                    }
+                MaterialIcon {
+                    id: searchIcon
+                    anchors.left: parent.left
+                    anchors.leftMargin: Theme.spacingL
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "search"
+                    size: 18
+                    color: Theme.surfaceVariantText
                 }
 
-                // Clear all (pinned too, unless that's switched off in settings).
-                Rectangle {
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: clearRow.implicitWidth + Theme.spacingM * 2
-                    radius: Theme.cornerRadius - panel.pad / 2
-                    color: clearMouse.containsMouse ? Theme.widgetHover : Theme.overlay(Theme.surfaceContainerHigh, 0.9)
+                TextInput {
+                    id: searchInput
+                    anchors.left: searchIcon.right
+                    anchors.leftMargin: 10
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.spacingM
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.surfaceText
+                    selectionColor: Theme.primarySelected
+                    selectedTextColor: Theme.surfaceText
+                    font.family: Theme.fontFamily
+                    font.weight: Theme.fontWeight
+                    font.pixelSize: Theme.fontSizeMedium
+                    clip: true
+                    focus: true
 
-                    Row {
-                        id: clearRow
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        MaterialIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "delete_sweep"
-                            size: 18
-                            color: Theme.error
-                        }
-
-                        StyledText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Clear all"
-                            font.pixelSize: 13
-                        }
+                    onTextChanged: {
+                        root.query = text;
+                        list.currentIndex = 0;
                     }
 
-                    MouseArea {
-                        id: clearMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            ClipboardHistory.clear();
-                            searchInput.forceActiveFocus();
+                    Keys.onPressed: event => {
+                        const count = list.count;
+                        const ctrl = event.modifiers & Qt.ControlModifier;
+                        if (ctrl && event.key === Qt.Key_P) {
+                            if (root.current)
+                                ClipboardHistory.togglePin(root.current.id);
+                            event.accepted = true;
+                            return;
                         }
+                        switch (event.key) {
+                        case Qt.Key_Escape:
+                            root.hide();
+                            break;
+                        case Qt.Key_Return:
+                        case Qt.Key_Enter:
+                            root.paste(root.current);
+                            break;
+                        case Qt.Key_Down:
+                        case Qt.Key_Tab:
+                            if (count > 0)
+                                list.currentIndex = (list.currentIndex + 1) % count;
+                            break;
+                        case Qt.Key_Up:
+                        case Qt.Key_Backtab:
+                            if (count > 0)
+                                list.currentIndex = (list.currentIndex - 1 + count) % count;
+                            break;
+                        case Qt.Key_Delete:
+                            if (root.current)
+                                ClipboardHistory.remove(root.current.id);
+                            break;
+                        default:
+                            return;
+                        }
+                        event.accepted = true;
+                    }
+
+                    StyledText {
+                        anchors.fill: parent
+                        visible: searchInput.text === ""
+                        text: "Search clipboard"
+                        color: Theme.withAlpha(Theme.surfaceText, 0.45)
+                        font.pixelSize: Theme.fontSizeMedium
                     }
                 }
             }
 
+            // Straight on the panel, so the search field above stands out.
             ListView {
                 id: list
 
                 anchors.top: header.bottom
-                anchors.topMargin: panel.pad
+                anchors.topMargin: Theme.spacingM
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.bottom: hints.top
+                anchors.bottom: footer.top
                 anchors.leftMargin: panel.pad
                 anchors.rightMargin: panel.pad
-                anchors.bottomMargin: panel.pad
+                anchors.bottomMargin: Theme.spacingM
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: 0
@@ -375,18 +327,18 @@ Scope {
                     StyledText {
                         visible: row.firstOfGroup
                         height: row.labelHeight
-                        leftPadding: Theme.spacingM
+                        leftPadding: Theme.spacingL
                         bottomPadding: 4
                         verticalAlignment: Text.AlignBottom
                         text: row.modelData.pinned ? "Pinned" : "Recent"
-                        color: Theme.outline
-                        font.pixelSize: 11
+                        color: Theme.surfaceVariantText
+                        font.pixelSize: Theme.fontSizeSmall
                     }
 
                     Rectangle {
                         anchors.fill: rowMouse
-                        radius: Theme.cornerRadius - panel.pad / 2
-                        color: row.selected ? Theme.withAlpha(Theme.primary, 0.2) : (rowMouse.containsMouse ? Theme.widgetHover : "transparent")
+                        radius: 8
+                        color: row.selected ? Theme.withAlpha(Theme.primary, 0.18) : (rowMouse.containsMouse ? Theme.widgetHover : "transparent")
                     }
 
                     MouseArea {
@@ -404,9 +356,9 @@ Scope {
 
                     RowLayout {
                         anchors.fill: rowMouse
-                        anchors.leftMargin: Theme.spacingS
-                        anchors.rightMargin: Theme.spacingXS
-                        spacing: Theme.spacingS
+                        anchors.leftMargin: Theme.spacingL
+                        anchors.rightMargin: 10
+                        spacing: 10
 
                         // A thumbnail for images, a type icon for text.
                         Item {
@@ -416,7 +368,7 @@ Scope {
                             ClippingRectangle {
                                 anchors.fill: parent
                                 visible: row.isImage
-                                radius: 5
+                                radius: 6
                                 color: Theme.surfaceContainerHighest
 
                                 Image {
@@ -433,7 +385,7 @@ Scope {
                                 visible: !row.isImage
                                 name: root.kindIcon(row.modelData)
                                 size: 20
-                                color: Theme.outline
+                                color: Theme.surfaceVariantText
                             }
                         }
 
@@ -449,7 +401,7 @@ Scope {
                             Layout.fillWidth: true
                             text: row.isImage ? "Image · " + Math.max(1, Math.round(row.modelData.bytes / 1024)) + " KB" : row.modelData.preview
                             textFormat: Text.PlainText
-                            color: row.selected ? Theme.surfaceText : Theme.surfaceVariantText
+                            color: row.selected ? Theme.primary : Theme.surfaceText
                             font.pixelSize: 13
                             elide: Text.ElideRight
                         }
@@ -458,7 +410,7 @@ Scope {
                             visible: !row.modelData.pinned
                             text: root.ago(row.modelData.time)
                             color: Theme.outline
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fontSizeSmall
                         }
 
                         IconButton {
@@ -471,6 +423,7 @@ Scope {
                         }
 
                         IconButton {
+                            Layout.leftMargin: -10
                             implicitHeight: 28
                             icon: "close"
                             iconSize: 18
@@ -488,14 +441,35 @@ Scope {
                 }
             }
 
-            StyledText {
-                id: hints
+            RowLayout {
+                id: footer
+
+                anchors.left: parent.left
+                anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: panel.pad
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: ClipboardHistory.pasteMethod === "none" ? "↑↓ move · ⏎ copy · ^P pin · Del delete · esc close" : "↑↓ move · ⏎ paste · ^P pin · Del delete · esc close"
-                color: Theme.outline
-                font.pixelSize: 11
+                anchors.margins: panel.pad
+                height: 34
+                spacing: Theme.spacingM
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: "↑↓ move · ⏎ " + (ClipboardHistory.pasteMethod === "none" ? "copy" : "paste") + " · ^P pin · Del delete · esc close"
+                    color: Theme.outline
+                    font.pixelSize: Theme.fontSizeSmall
+                    elide: Text.ElideRight
+                }
+
+                // Pinned too, unless that's switched off in settings.
+                IconButton {
+                    implicitHeight: 34
+                    icon: "clear_all"
+                    text: "Clear all"
+                    restColor: Theme.surfaceContainerHigh
+                    onClicked: {
+                        ClipboardHistory.clear();
+                        searchInput.forceActiveFocus();
+                    }
+                }
             }
         }
     }

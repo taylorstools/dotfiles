@@ -2296,6 +2296,8 @@ Scope {
                     Layout.preferredHeight: 32
                     radius: Theme.cornerRadius / 2
                     color: Theme.surface
+                    border.width: 1
+                    border.color: fontSearch.activeFocus ? Theme.primary : Theme.withAlpha(Theme.outline, 0.5)
 
                     RowLayout {
                         anchors.fill: parent

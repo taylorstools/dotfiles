@@ -451,6 +451,9 @@ Scope {
                             radius: Theme.cornerRadius
                             // The same fill as the text below, so the open tab reads as part of it.
                             color: current ? Theme.surfaceContainerHigh : (tabMouse.containsMouse ? Theme.widgetHover : "transparent")
+                            // Bordered like the other text fields while its name is typed.
+                            border.width: renaming ? 1 : 0
+                            border.color: Theme.primary
 
                             MouseArea {
                                 id: tabMouse

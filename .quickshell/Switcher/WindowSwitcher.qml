@@ -471,11 +471,11 @@ Scope {
             scale: 0.95 + 0.05 * motion.progress
 
             readonly property real rowHeight: 36
-            readonly property real pad: Theme.spacingS
+            readonly property real pad: Theme.spacingL
 
             anchors.centerIn: parent
             width: Config.switcherWidth
-            height: pad * 4 + field.height + rowHeight * Config.switcherVisibleRows + hintText.height
+            height: pad * 2 + Theme.spacingM * 2 + field.height + rowHeight * Config.switcherVisibleRows + hintText.height
             radius: Theme.cornerRadius
             color: backdrop.panelColor
             border.width: 1
@@ -486,36 +486,33 @@ Scope {
                 anchors.fill: parent
             }
 
-            Rectangle {
+            InputField {
                 id: field
 
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: panel.pad
-                height: 44
-                // On the panel's own background, underlined.
-                color: "transparent"
+                // In letter mode nothing types here, so the border stays grey.
+                active: root.searching
 
-                InputUnderline {}
-
-                StyledText {
+                MaterialIcon {
                     id: prompt
                     anchors.left: parent.left
-                    anchors.leftMargin: Theme.spacingM
+                    anchors.leftMargin: Theme.spacingL
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.searching ? "/" : "›"
-                    color: Theme.primary
-                    font.pixelSize: Theme.fontSizeMedium + 2
+                    name: root.searching ? "search" : "keyboard"
+                    size: 18
+                    color: Theme.surfaceVariantText
                 }
 
                 TextInput {
                     id: input
 
                     anchors.left: prompt.right
-                    anchors.leftMargin: Theme.spacingS
+                    anchors.leftMargin: 10
                     anchors.right: parent.right
-                    anchors.rightMargin: Theme.spacingM
+                    anchors.rightMargin: Theme.spacingL
                     anchors.verticalCenter: parent.verticalCenter
                     color: Theme.surfaceText
                     selectionColor: Theme.primarySelected
@@ -540,8 +537,8 @@ Scope {
                     StyledText {
                         anchors.fill: parent
                         visible: input.text === ""
-                        text: root.searching ? "search windows" : "press an underlined letter, or / to search"
-                        color: Theme.withAlpha(Theme.surfaceText, 0.4)
+                        text: root.searching ? "Search windows" : "Press an underlined letter, or / to search"
+                        color: Theme.withAlpha(Theme.surfaceText, 0.45)
                         font.pixelSize: Theme.fontSizeMedium
                     }
 
@@ -594,11 +591,12 @@ Scope {
                 }
             }
 
+            // Straight on the panel, so the field above stands out.
             ListView {
                 id: list
 
                 anchors.top: field.bottom
-                anchors.topMargin: panel.pad
+                anchors.topMargin: Theme.spacingM
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.leftMargin: panel.pad
@@ -622,17 +620,16 @@ Scope {
 
                     width: ListView.view.width
                     height: panel.rowHeight
-                    radius: Theme.cornerRadius - panel.pad / 2
-                    color: selected ? Theme.withAlpha(Theme.primary, 0.2) : (rowMouse.containsMouse ? Theme.widgetHover : "transparent")
+                    radius: 8
+                    color: selected ? Theme.withAlpha(Theme.primary, 0.18) : (rowMouse.containsMouse ? Theme.widgetHover : "transparent")
 
                     // Gutter: workspace number, then a dot on the window you came from.
                     StyledText {
                         id: wsNumber
                         anchors.left: parent.left
-                        anchors.leftMargin: Theme.spacingS
+                        anchors.leftMargin: Theme.spacingL
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 18
-                        horizontalAlignment: Text.AlignRight
+                        width: 16
                         visible: row.firstOfWorkspace || root.searching
                         text: String(row.modelData.wsIdx)
                         color: row.modelData.wsCurrent ? Theme.surfaceText : Theme.withAlpha(Theme.surfaceText, 0.4)
@@ -646,7 +643,7 @@ Scope {
                     Rectangle {
                         id: dot
                         anchors.left: parent.left
-                        anchors.leftMargin: Theme.spacingS + 18 + 6
+                        anchors.leftMargin: Theme.spacingL + 20
                         anchors.verticalCenter: parent.verticalCenter
                         width: 6
                         height: 6
@@ -658,7 +655,7 @@ Scope {
                     IconImage {
                         id: rowIcon
                         anchors.left: parent.left
-                        anchors.leftMargin: Theme.spacingS + 18 + 18
+                        anchors.leftMargin: Theme.spacingL + 36
                         anchors.verticalCenter: parent.verticalCenter
                         implicitSize: 22
                         source: Apps.iconFor(row.modelData.appId) || Quickshell.iconPath("application-x-executable", true)
@@ -667,12 +664,13 @@ Scope {
 
                     StyledText {
                         anchors.left: rowIcon.right
-                        anchors.leftMargin: Theme.spacingS
+                        anchors.leftMargin: 10
                         anchors.right: parent.right
-                        anchors.rightMargin: Theme.spacingS
+                        anchors.rightMargin: Theme.spacingL
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.rowText(row.modelData)
                         textFormat: Text.StyledText
+                        font.pixelSize: 13
                         color: row.selected ? Theme.surfaceText : Theme.withAlpha(Theme.surfaceText, 0.85)
                         elide: Text.ElideRight
                     }
@@ -696,11 +694,11 @@ Scope {
 
             StyledText {
                 id: hintText
+                anchors.left: parent.left
+                anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: panel.pad
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width - panel.pad * 4
-                horizontalAlignment: Text.AlignHCenter
+                anchors.margins: panel.pad
+                height: 16
                 text: root.message !== "" ? root.message : (root.searching ? "type to filter · ⏎ focus · del close · esc back to letters" : "letter or ⏎ focus · / search · del close · esc quit")
                 color: root.message !== "" ? Theme.error : Theme.outline
                 font.pixelSize: Theme.fontSizeSmall

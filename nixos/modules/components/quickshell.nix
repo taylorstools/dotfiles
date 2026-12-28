@@ -78,6 +78,9 @@ in
     services.accounts-daemon.enable = true;
     # The shell is the session's polkit agent (Polkit/PolkitDialog.qml).
     security.polkit.enable = true;
+    # pkexec's setuid wrapper, off by default since NixOS 26.11. GParted and
+    # Thunar's admin:/// (the key press menu, Mod+Shift+E) ask polkit through it.
+    security.polkit.enablePkexecWrapper = true;
 
     # The lock screen (Lock/Lock.qml) authenticates against this.
     security.pam.services.quickshell = { };

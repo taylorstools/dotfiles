@@ -73,7 +73,7 @@ Scope {
     readonly property string query: input.text
     readonly property var current: results[list.currentIndex] ?? null
 
-    readonly property string hints: mode === "flat" ? "this folder only · ^F search subfolders too · → into · ⌫ up · alt-⏎ run" : "→ into · ⌫ up · ^F this folder only · alt-⏎ run · ^A clear · ^C copy"
+    readonly property string hints: "→ into · ⌫ up · ^F " + (mode === "flat" ? "subfolders" : "this folder") + " · alt-⏎ run · ^A clear · ^C copy"
 
     function show() {
         const screens = Array.from(Quickshell.screens);
@@ -441,11 +441,11 @@ Scope {
             scale: 0.95 + 0.05 * motion.progress
 
             readonly property real rowHeight: 34
-            readonly property real pad: Theme.spacingS
+            readonly property real pad: Theme.spacingL
 
             anchors.centerIn: parent
             width: Config.runnerWidth
-            height: pad * 4 + field.height + rowHeight * Config.runnerVisibleRows + hintText.height
+            height: pad * 2 + Theme.spacingM * 2 + field.height + rowHeight * Config.runnerVisibleRows + footer.height
             radius: Theme.cornerRadius
             color: backdrop.panelColor
             border.width: 1
@@ -456,34 +456,47 @@ Scope {
                 anchors.fill: parent
             }
 
-            Rectangle {
+            InputField {
                 id: field
 
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: panel.pad
-                height: 44
-                // On the panel's own background, underlined.
-                color: "transparent"
 
-                InputUnderline {}
-
+                // Pulses while the folder is being listed.
                 MaterialIcon {
                     id: promptIcon
                     anchors.left: parent.left
-                    anchors.leftMargin: Theme.spacingM
+                    anchors.leftMargin: Theme.spacingL
                     anchors.verticalCenter: parent.verticalCenter
                     name: root.choosingFile !== "" ? "edit_document" : "terminal"
-                    size: 20
-                    color: Theme.primary
+                    size: 18
+                    color: Theme.surfaceVariantText
+
+                    SequentialAnimation on opacity {
+                        running: root.loading
+                        loops: Animation.Infinite
+                        onRunningChanged: {
+                            if (!running)
+                                promptIcon.opacity = 1;
+                        }
+                        NumberAnimation {
+                            to: 0.3
+                            duration: 400
+                        }
+                        NumberAnimation {
+                            to: 1
+                            duration: 400
+                        }
+                    }
                 }
 
                 // The folder you're in; long paths lose their start, not their end.
                 StyledText {
                     id: prompt
                     anchors.left: promptIcon.right
-                    anchors.leftMargin: Theme.spacingS
+                    anchors.leftMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, field.width * 0.55)
                     text: root.choosingFile !== "" ? "Open " + root.baseName(root.choosingFile) + " with:" : root.dir
@@ -496,8 +509,8 @@ Scope {
                     id: input
 
                     anchors.left: prompt.right
-                    anchors.right: busy.left
-                    anchors.rightMargin: Theme.spacingS
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.spacingL
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.choosingFile === ""
                     color: Theme.surfaceText
@@ -594,37 +607,14 @@ Scope {
                         event.accepted = true;
                     }
                 }
-
-                MaterialIcon {
-                    id: busy
-                    anchors.right: parent.right
-                    anchors.rightMargin: Theme.spacingM
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: root.mode === "flat" ? "folder" : "account_tree"
-                    size: 18
-                    color: Theme.surfaceVariantText
-                    opacity: root.loading ? 0.4 : 1
-
-                    SequentialAnimation on opacity {
-                        running: root.loading
-                        loops: Animation.Infinite
-                        NumberAnimation {
-                            to: 0.3
-                            duration: 400
-                        }
-                        NumberAnimation {
-                            to: 1
-                            duration: 400
-                        }
-                    }
-                }
             }
 
+            // Straight on the panel, so the field above stands out.
             ListView {
                 id: list
 
                 anchors.top: field.bottom
-                anchors.topMargin: panel.pad
+                anchors.topMargin: Theme.spacingM
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.leftMargin: panel.pad
@@ -647,13 +637,13 @@ Scope {
 
                     width: ListView.view.width
                     height: panel.rowHeight
-                    radius: Theme.cornerRadius - panel.pad / 2
-                    color: selected ? Theme.withAlpha(Theme.primary, 0.2) : (rowMouse.containsMouse ? Theme.widgetHover : "transparent")
+                    radius: 8
+                    color: selected ? Theme.withAlpha(Theme.primary, 0.18) : (rowMouse.containsMouse ? Theme.widgetHover : "transparent")
 
                     MaterialIcon {
                         id: rowIcon
                         anchors.left: parent.left
-                        anchors.leftMargin: Theme.spacingS
+                        anchors.leftMargin: Theme.spacingL
                         anchors.verticalCenter: parent.verticalCenter
                         name: row.isDir ? "folder" : "draft"
                         size: 18
@@ -663,14 +653,14 @@ Scope {
 
                     StyledText {
                         anchors.left: rowIcon.right
-                        anchors.leftMargin: Theme.spacingS
+                        anchors.leftMargin: 10
                         anchors.right: parent.right
-                        anchors.rightMargin: Theme.spacingS
+                        anchors.rightMargin: Theme.spacingL
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.highlight(row.modelData.display)
                         textFormat: Text.StyledText
                         color: row.selected ? Theme.surfaceText : Theme.withAlpha(Theme.surfaceText, 0.85)
-                        font.pixelSize: Theme.fontSizeSmall + 1
+                        font.pixelSize: 13
                         elide: Text.ElideLeft
                     }
 
@@ -697,7 +687,7 @@ Scope {
             // "xed or VSCodium?" for text files, like the script's second fzf.
             Column {
                 anchors.top: field.bottom
-                anchors.topMargin: panel.pad
+                anchors.topMargin: Theme.spacingM
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.leftMargin: panel.pad
@@ -716,14 +706,15 @@ Scope {
 
                         width: parent.width
                         height: panel.rowHeight
-                        radius: Theme.cornerRadius - panel.pad / 2
-                        color: root.choiceIndex === index ? Theme.withAlpha(Theme.primary, 0.2) : (choiceMouse.containsMouse ? Theme.widgetHover : "transparent")
+                        radius: 8
+                        color: root.choiceIndex === index ? Theme.withAlpha(Theme.primary, 0.18) : (choiceMouse.containsMouse ? Theme.widgetHover : "transparent")
 
                         StyledText {
                             anchors.left: parent.left
-                            anchors.leftMargin: Theme.spacingM
+                            anchors.leftMargin: Theme.spacingL
                             anchors.verticalCenter: parent.verticalCenter
                             text: (choice.index + 1) + "   " + choice.modelData
+                            font.pixelSize: 13
                         }
 
                         MouseArea {
@@ -737,17 +728,59 @@ Scope {
                 }
             }
 
-            StyledText {
-                id: hintText
+            // Key hints, and where to search (Ctrl+F).
+            RowLayout {
+                id: footer
+
+                anchors.left: parent.left
+                anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: panel.pad
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width - panel.pad * 4
-                horizontalAlignment: Text.AlignHCenter
-                text: root.choosingFile !== "" ? "⏎ open · 1/2 pick · esc back" : (root.message !== "" ? root.message : root.hints)
-                color: root.message !== "" ? Theme.error : Theme.outline
-                font.pixelSize: Theme.fontSizeSmall
-                elide: Text.ElideRight
+                anchors.margins: panel.pad
+                height: 38
+                spacing: Theme.spacingM
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: root.choosingFile !== "" ? "⏎ open · 1/2 pick · esc back" : (root.message !== "" ? root.message : root.hints)
+                    color: root.message !== "" ? Theme.error : Theme.outline
+                    font.pixelSize: Theme.fontSizeSmall
+                    elide: Text.ElideRight
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: 242
+                    Layout.fillHeight: true
+                    visible: root.choosingFile === ""
+                    radius: 10
+                    color: Theme.surfaceContainerHigh
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        spacing: 4
+
+                        SegmentButton {
+                            Layout.preferredWidth: 116
+                            icon: "account_tree"
+                            text: "Subfolders"
+                            current: root.mode === "tree"
+                            onClicked: {
+                                if (!current)
+                                    root.toggleMode();
+                            }
+                        }
+                        SegmentButton {
+                            Layout.preferredWidth: 116
+                            icon: "folder"
+                            text: "This folder"
+                            current: root.mode === "flat"
+                            onClicked: {
+                                if (!current)
+                                    root.toggleMode();
+                            }
+                        }
+                    }
+                }
             }
         }
     }

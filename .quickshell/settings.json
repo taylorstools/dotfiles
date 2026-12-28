@@ -51,7 +51,7 @@
             "key": "t"
         },
         {
-            "cmd": "sudo -EH thunar",
+            "cmd": "thunar admin:///",
             "desc": "File Explorer (Root)",
             "key": "e"
         },
@@ -61,7 +61,7 @@
             "key": "m"
         },
         {
-            "cmd": "sudo -EH gparted",
+            "cmd": "gparted",
             "desc": "Disk Management",
             "key": "k"
         },

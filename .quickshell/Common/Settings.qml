@@ -42,9 +42,9 @@ Singleton {
             "keyPressEntries": [
                 { "key": "r", "desc": "Run", "cmd": "qs ipc call runner toggle" },
                 { "key": "t", "desc": "Terminal (Root)", "cmd": "ghostty -e sudo -i" },
-                { "key": "e", "desc": "File Explorer (Root)", "cmd": "sudo -EH thunar" },
+                { "key": "e", "desc": "File Explorer (Root)", "cmd": "thunar admin:///" },
                 { "key": "m", "desc": "Task Manager", "cmd": "missioncenter" },
-                { "key": "k", "desc": "Disk Management", "cmd": "sudo -EH gparted" },
+                { "key": "k", "desc": "Disk Management", "cmd": "gparted" },
                 { "key": "s", "desc": "Snipping Tool", "cmd": "qs ipc call snip open" },
                 { "key": "o", "desc": "OCR Select and Copy", "cmd": "$HOME/scripts/ocr-snip.sh" },
                 { "key": "b", "desc": "Toggle Night Mode", "cmd": "qs ipc call night toggle" },

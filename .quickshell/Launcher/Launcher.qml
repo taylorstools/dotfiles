@@ -258,7 +258,7 @@ Scope {
             scale: 0.95 + 0.05 * motion.progress
 
             readonly property real rowHeight: 44
-            readonly property real pad: Theme.spacingS
+            readonly property real pad: Theme.spacingL
 
             anchors.centerIn: parent
             width: Config.launcherWidth
@@ -274,32 +274,27 @@ Scope {
                 onClicked: root.menuEntry = null
             }
 
-            Rectangle {
+            InputField {
                 id: searchBox
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: panel.pad
-                height: 44
-                // On the panel's own background, underlined.
-                color: "transparent"
-
-                InputUnderline {}
 
                 MaterialIcon {
                     id: searchIcon
                     anchors.left: parent.left
-                    anchors.leftMargin: Theme.spacingM
+                    anchors.leftMargin: Theme.spacingL
                     anchors.verticalCenter: parent.verticalCenter
                     name: "search"
-                    size: 20
+                    size: 18
                     color: Theme.surfaceVariantText
                 }
 
                 TextInput {
                     id: searchInput
                     anchors.left: searchIcon.right
-                    anchors.leftMargin: Theme.spacingS
+                    anchors.leftMargin: 10
                     anchors.right: parent.right
                     anchors.rightMargin: Theme.spacingM
                     anchors.verticalCenter: parent.verticalCenter
@@ -308,7 +303,7 @@ Scope {
                     selectedTextColor: Theme.surfaceText
                     font.family: Theme.fontFamily
                     font.weight: Theme.fontWeight
-                    font.pixelSize: Theme.fontSizeLarge
+                    font.pixelSize: Theme.fontSizeMedium
                     clip: true
                     focus: true
 
@@ -360,21 +355,22 @@ Scope {
                         visible: searchInput.text === ""
                         text: "Search apps"
                         color: Theme.withAlpha(Theme.surfaceText, 0.45)
-                        font.pixelSize: Theme.fontSizeLarge
+                        font.pixelSize: Theme.fontSizeMedium
                     }
                 }
             }
 
+            // Straight on the panel, so the search field above stands out.
             ListView {
                 id: resultList
                 anchors.top: searchBox.bottom
-                anchors.topMargin: panel.pad
+                anchors.topMargin: Theme.spacingM
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.bottom: parent.bottom
+                anchors.bottom: hints.top
                 anchors.leftMargin: panel.pad
                 anchors.rightMargin: panel.pad
-                anchors.bottomMargin: panel.pad
+                anchors.bottomMargin: Theme.spacingM
                 clip: true
                 model: root.results
                 currentIndex: 0
@@ -391,13 +387,13 @@ Scope {
 
                     width: ListView.view.width
                     height: panel.rowHeight
-                    radius: Theme.cornerRadius - panel.pad / 2
-                    color: selected ? Theme.withAlpha(Theme.primary, 0.2) : (rowMouse.containsMouse ? Theme.widgetHover : "transparent")
+                    radius: 8
+                    color: selected ? Theme.withAlpha(Theme.primary, 0.18) : (rowMouse.containsMouse ? Theme.widgetHover : "transparent")
 
                     IconImage {
                         id: appIcon
                         anchors.left: parent.left
-                        anchors.leftMargin: Theme.spacingS
+                        anchors.leftMargin: Theme.spacingL
                         anchors.verticalCenter: parent.verticalCenter
                         implicitSize: 28
                         source: Apps.resolveIcon(row.modelData.icon)
@@ -416,14 +412,14 @@ Scope {
                         anchors.left: appIcon.right
                         anchors.leftMargin: Theme.spacingM
                         anchors.right: parent.right
-                        anchors.rightMargin: Theme.spacingS
+                        anchors.rightMargin: Theme.spacingL
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 0
 
                         StyledText {
                             width: parent.width
                             text: row.modelData.name || ""
-                            font.pixelSize: Theme.fontSizeMedium
+                            font.pixelSize: 13
                             color: row.selected ? Theme.primary : Theme.surfaceText
                             elide: Text.ElideRight
                         }
@@ -463,6 +459,19 @@ Scope {
                 }
             }
 
+            StyledText {
+                id: hints
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: panel.pad
+                height: 16
+                text: "↑↓ move · ⏎ open · right-click pin to dock · esc close"
+                color: Theme.outline
+                font.pixelSize: Theme.fontSizeSmall
+                elide: Text.ElideRight
+            }
+
             // Right-click menu for an app row.
             Rectangle {
                 id: appMenu
@@ -476,7 +485,7 @@ Scope {
                 width: pinRow.implicitWidth + Theme.spacingM * 2
                 height: 36
                 visible: root.menuEntry !== null
-                radius: Theme.cornerRadius - panel.pad / 2
+                radius: 8
                 color: pinMouse.containsMouse ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh
                 border.width: 1
                 border.color: Theme.withAlpha(Theme.outline, 0.4)

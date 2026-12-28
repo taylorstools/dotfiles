@@ -13,7 +13,7 @@ import qs.Widgets
 //   qs ipc call emoji toggle
 // Arrows move, Enter types the emoji into the window you were in, Shift+Enter
 // copies it instead, Tab / Shift+Tab change category, Esc or a click outside
-// closes. The swatches in the corner set the skin tone.
+// closes. The swatches at the bottom right set the skin tone.
 Scope {
     id: root
 
@@ -188,11 +188,12 @@ Scope {
             opacity: motion.progress
             scale: 0.95 + 0.05 * motion.progress
 
-            readonly property real pad: Theme.spacingS
+            readonly property real pad: Theme.spacingL
 
             anchors.centerIn: parent
             width: Config.launcherWidth
-            height: Math.min(parent.height - 80, 480)
+            // Exactly six rows of emoji.
+            height: Math.min(parent.height - 80, 496)
             radius: Theme.cornerRadius
             color: backdrop.panelColor
             border.width: 1
@@ -203,194 +204,151 @@ Scope {
                 anchors.fill: parent
             }
 
-            RowLayout {
+            InputField {
                 id: header
 
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: panel.pad
-                height: 44
-                spacing: panel.pad
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    // On the panel's own background, underlined.
-                    color: "transparent"
-
-                    InputUnderline {}
-
-                    MaterialIcon {
-                        id: searchIcon
-                        anchors.left: parent.left
-                        anchors.leftMargin: Theme.spacingM
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "search"
-                        size: 20
-                        color: Theme.surfaceVariantText
-                    }
-
-                    TextInput {
-                        id: searchInput
-                        anchors.left: searchIcon.right
-                        anchors.leftMargin: Theme.spacingS
-                        anchors.right: parent.right
-                        anchors.rightMargin: Theme.spacingM
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.surfaceText
-                        selectionColor: Theme.primarySelected
-                        selectedTextColor: Theme.surfaceText
-                        font.family: Theme.fontFamily
-                        font.weight: Theme.fontWeight
-                        font.pixelSize: Theme.fontSizeLarge
-                        clip: true
-                        focus: true
-
-                        onTextChanged: {
-                            root.query = text;
-                            grid.currentIndex = 0;
-                            grid.positionViewAtBeginning();
-                        }
-
-                        // The arrows move through the grid, not the text.
-                        Keys.onPressed: event => {
-                            const shift = event.modifiers & Qt.ShiftModifier;
-                            switch (event.key) {
-                            case Qt.Key_Escape:
-                                root.hide();
-                                break;
-                            case Qt.Key_Return:
-                            case Qt.Key_Enter:
-                                root.pick(root.current, shift);
-                                break;
-                            case Qt.Key_Left:
-                                root.move(-1);
-                                break;
-                            case Qt.Key_Right:
-                                root.move(1);
-                                break;
-                            case Qt.Key_Up:
-                                root.move(-root.columns);
-                                break;
-                            case Qt.Key_Down:
-                                root.move(root.columns);
-                                break;
-                            case Qt.Key_Tab:
-                                root.stepCategory(1);
-                                break;
-                            case Qt.Key_Backtab:
-                                root.stepCategory(-1);
-                                break;
-                            default:
-                                return;
-                            }
-                            event.accepted = true;
-                        }
-
-                        StyledText {
-                            anchors.fill: parent
-                            visible: searchInput.text === ""
-                            text: "Search emoji"
-                            color: Theme.withAlpha(Theme.surfaceText, 0.45)
-                            font.pixelSize: Theme.fontSizeLarge
-                        }
-                    }
+                MaterialIcon {
+                    id: searchIcon
+                    anchors.left: parent.left
+                    anchors.leftMargin: Theme.spacingL
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "search"
+                    size: 18
+                    color: Theme.surfaceVariantText
                 }
 
-                // Skin tone swatches; the chosen one is ringed.
-                Row {
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 4
+                TextInput {
+                    id: searchInput
+                    anchors.left: searchIcon.right
+                    anchors.leftMargin: 10
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.spacingM
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.surfaceText
+                    selectionColor: Theme.primarySelected
+                    selectedTextColor: Theme.surfaceText
+                    font.family: Theme.fontFamily
+                    font.weight: Theme.fontWeight
+                    font.pixelSize: Theme.fontSizeMedium
+                    clip: true
+                    focus: true
 
-                    Repeater {
-                        model: Emoji.tones
+                    onTextChanged: {
+                        root.query = text;
+                        grid.currentIndex = 0;
+                        grid.positionViewAtBeginning();
+                    }
 
-                        Rectangle {
-                            id: swatch
-
-                            required property string modelData
-                            readonly property bool chosen: Settings.emojiSkinTone === modelData
-
-                            width: 22
-                            height: 22
-                            radius: 11
-                            color: "transparent"
-                            border.width: 2
-                            border.color: chosen ? Theme.primary : (swatchMouse.containsMouse ? Theme.outline : "transparent")
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 14
-                                height: 14
-                                radius: 7
-                                color: Emoji.toneColors[swatch.modelData]
-                            }
-
-                            MouseArea {
-                                id: swatchMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    Settings.emojiSkinTone = swatch.modelData;
-                                    searchInput.forceActiveFocus();
-                                }
-                            }
+                    // The arrows move through the grid, not the text.
+                    Keys.onPressed: event => {
+                        const shift = event.modifiers & Qt.ShiftModifier;
+                        switch (event.key) {
+                        case Qt.Key_Escape:
+                            root.hide();
+                            break;
+                        case Qt.Key_Return:
+                        case Qt.Key_Enter:
+                            root.pick(root.current, shift);
+                            break;
+                        case Qt.Key_Left:
+                            root.move(-1);
+                            break;
+                        case Qt.Key_Right:
+                            root.move(1);
+                            break;
+                        case Qt.Key_Up:
+                            root.move(-root.columns);
+                            break;
+                        case Qt.Key_Down:
+                            root.move(root.columns);
+                            break;
+                        case Qt.Key_Tab:
+                            root.stepCategory(1);
+                            break;
+                        case Qt.Key_Backtab:
+                            root.stepCategory(-1);
+                            break;
+                        default:
+                            return;
                         }
+                        event.accepted = true;
+                    }
+
+                    StyledText {
+                        anchors.fill: parent
+                        visible: searchInput.text === ""
+                        text: "Search emoji"
+                        color: Theme.withAlpha(Theme.surfaceText, 0.45)
+                        font.pixelSize: Theme.fontSizeMedium
                     }
                 }
             }
 
             // Categories: recent, then Unicode's groups. Dimmed while
             // searching, since results come from all of them.
-            Row {
+            Rectangle {
                 id: tabs
 
                 anchors.top: header.bottom
-                anchors.topMargin: panel.pad
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 2
+                anchors.topMargin: Theme.spacingM
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: panel.pad
+                anchors.rightMargin: panel.pad
+                height: 38
+                radius: 10
+                color: Theme.surfaceContainerHigh
                 opacity: root.query.trim() === "" ? 1 : 0.5
 
-                Repeater {
-                    model: [-1].concat(Emoji.groups.map((g, i) => i))
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    spacing: 4
 
-                    Rectangle {
-                        id: tab
+                    Repeater {
+                        model: [-1].concat(Emoji.groups.map((g, i) => i))
 
-                        required property int modelData
-                        readonly property bool current: root.query.trim() === "" && root.category === modelData
-                        readonly property string label: modelData < 0 ? "Recent" : Emoji.groups[modelData]
+                        Rectangle {
+                            id: tab
 
-                        width: 48
-                        height: 34
-                        radius: 8
-                        color: current ? Theme.primary : (tabMouse.containsMouse ? Theme.widgetHover : "transparent")
+                            required property int modelData
+                            readonly property bool current: root.query.trim() === "" && root.category === modelData
+                            readonly property string label: modelData < 0 ? "Recent" : Emoji.groups[modelData]
 
-                        MaterialIcon {
-                            anchors.centerIn: parent
-                            name: tab.modelData < 0 ? "schedule" : (Emoji.groupIcons[tab.label] ?? "category")
-                            size: 20
-                            color: tab.current ? Theme.onPrimary : Theme.surfaceVariantText
-                        }
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: 8
+                            color: current ? Theme.primary : (tabMouse.containsMouse ? Theme.widgetHover : "transparent")
 
-                        MouseArea {
-                            id: tabMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                searchInput.text = "";
-                                root.category = tab.modelData;
-                                searchInput.forceActiveFocus();
+                            MaterialIcon {
+                                anchors.centerIn: parent
+                                name: tab.modelData < 0 ? "schedule" : (Emoji.groupIcons[tab.label] ?? "category")
+                                size: 18
+                                color: tab.current ? Theme.onPrimary : Theme.surfaceVariantText
                             }
-                        }
 
-                        Tooltip {
-                            target: tab
-                            text: tab.label
-                            shown: tabMouse.containsMouse
+                            MouseArea {
+                                id: tabMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    searchInput.text = "";
+                                    root.category = tab.modelData;
+                                    searchInput.forceActiveFocus();
+                                }
+                            }
+
+                            Tooltip {
+                                target: tab
+                                text: tab.label
+                                shown: tabMouse.containsMouse
+                            }
                         }
                     }
                 }
@@ -400,18 +358,16 @@ Scope {
                 id: grid
 
                 anchors.top: tabs.bottom
-                anchors.topMargin: panel.pad
-                anchors.left: parent.left
-                anchors.right: parent.right
+                anchors.topMargin: Theme.spacingM
+                anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: footer.top
-                anchors.leftMargin: panel.pad
-                anchors.rightMargin: panel.pad
-                anchors.bottomMargin: panel.pad
+                anchors.bottomMargin: Theme.spacingM
+                width: cellWidth * root.columns
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: 0
                 keyNavigationEnabled: false
-                cellWidth: Math.floor(width / root.columns)
+                cellWidth: Math.floor((panel.width - panel.pad * 2) / root.columns)
                 cellHeight: cellWidth
                 model: root.results
 
@@ -430,8 +386,8 @@ Scope {
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: 2
-                        radius: Theme.cornerRadius - panel.pad / 2
-                        color: cell.selected ? Theme.withAlpha(Theme.primary, 0.2) : (cellMouse.containsMouse ? Theme.widgetHover : "transparent")
+                        radius: 8
+                        color: cell.selected ? Theme.withAlpha(Theme.primary, 0.18) : (cellMouse.containsMouse ? Theme.widgetHover : "transparent")
                     }
 
                     Text {
@@ -460,7 +416,7 @@ Scope {
                 }
             }
 
-            // The selected emoji and its name, then the keys.
+            // The selected emoji with its name and the keys, then the skin tone.
             RowLayout {
                 id: footer
 
@@ -468,29 +424,87 @@ Scope {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: panel.pad
-                anchors.leftMargin: Theme.spacingM
-                anchors.rightMargin: Theme.spacingM
-                height: 28
-                spacing: Theme.spacingS
+                height: 38
+                spacing: Theme.spacingM
 
                 Text {
+                    Layout.preferredWidth: 32
+                    horizontalAlignment: Text.AlignHCenter
                     text: Emoji.glyph(root.current)
                     font.family: "Noto Color Emoji"
-                    font.pixelSize: 18
+                    font.pixelSize: 26
                 }
 
-                StyledText {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    text: root.current?.name ?? ""
-                    color: Theme.surfaceVariantText
-                    font.pixelSize: 13
-                    elide: Text.ElideRight
+                    spacing: 2
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: root.current?.name ?? ""
+                        font.pixelSize: 13
+                        elide: Text.ElideRight
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Emoji.typeMethod === "none" ? "⏎ copy · tab category · esc close" : "⏎ type · ⇧⏎ copy · tab category · esc close"
+                        color: Theme.outline
+                        font.pixelSize: Theme.fontSizeSmall
+                        elide: Text.ElideRight
+                    }
                 }
 
-                StyledText {
-                    text: Emoji.typeMethod === "none" ? "⏎ copy · tab category · esc close" : "⏎ type · ⇧⏎ copy · tab category · esc close"
-                    color: Theme.outline
-                    font.pixelSize: 11
+                // Skin tone swatches; the chosen one is ringed.
+                Rectangle {
+                    Layout.preferredWidth: swatches.implicitWidth + Theme.spacingS * 2
+                    Layout.fillHeight: true
+                    radius: 10
+                    color: Theme.surfaceContainerHigh
+
+                    Row {
+                        id: swatches
+
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Repeater {
+                            model: Emoji.tones
+
+                            Rectangle {
+                                id: swatch
+
+                                required property string modelData
+                                readonly property bool chosen: Settings.emojiSkinTone === modelData
+
+                                width: 22
+                                height: 22
+                                radius: 11
+                                color: "transparent"
+                                border.width: 2
+                                border.color: chosen ? Theme.primary : (swatchMouse.containsMouse ? Theme.outline : "transparent")
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 14
+                                    height: 14
+                                    radius: 7
+                                    color: Emoji.toneColors[swatch.modelData]
+                                }
+
+                                MouseArea {
+                                    id: swatchMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        Settings.emojiSkinTone = swatch.modelData;
+                                        searchInput.forceActiveFocus();
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

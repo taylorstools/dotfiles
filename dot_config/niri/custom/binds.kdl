@@ -6,7 +6,7 @@ binds {
     Ctrl+Shift+Escape   { spawn "missioncenter"; }
 
     // Run apps as root
-    Mod+Shift+E { spawn  "sh" "-c" "sudo -EH thunar"; }
+    Mod+Shift+E { spawn "thunar" "admin:///"; }
     Mod+Shift+T { spawn "ghostty" "-e" "sudo" "-i"; }
 
     // Screenshot
