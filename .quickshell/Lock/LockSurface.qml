@@ -97,7 +97,7 @@ Item {
         x: root.centredX(width)
         y: root.at(159, root.clockCentre) - Theme.snap(baselineOffset, root.dpr)
         text: Qt.formatDate(clock.date, "dddd, MMMM d")
-        color: root.colors.text
+        color: root.colors.primary
         font.pixelSize: root.sizedFont(24)
     }
 
@@ -109,7 +109,7 @@ Item {
         y: root.at(315, root.clockCentre) - Theme.snap(baselineOffset, root.dpr)
         // Qt's "h" is only 12-hour when "AP" is present, so format with it and drop it.
         text: Config.use24HourClock ? Qt.formatTime(clock.date, "HH:mm") : Qt.formatTime(clock.date, "h:mm AP").split(" ")[0]
-        color: root.colors.text
+        color: root.colors.primary
         // Inter's cut for large sizes.
         font.family: Theme.fontFamily === "Inter" ? "Inter Display" : Theme.fontFamily
         font.weight: Font.DemiBold
@@ -373,13 +373,13 @@ Item {
             name: BatteryInfo.icon
             size: root.fontPx(24)
             filled: true
-            color: root.colors.text
+            color: root.colors.primary
         }
 
         StyledText {
             anchors.verticalCenter: parent.verticalCenter
             text: Math.round(BatteryInfo.level) + "%"
-            color: root.colors.text
+            color: root.colors.primary
             font.pixelSize: root.fontPx(16)
         }
     }
@@ -422,7 +422,7 @@ Item {
                 radius: height / 2
                 icon: modelData.icon
                 iconSize: root.fontPx(24)
-                contentColor: root.colors.text
+                contentColor: root.colors.primary
                 hoverColor: root.colors.hover
                 onClicked: Quickshell.execDetached(["sh", "-c", modelData.command])
 
@@ -431,7 +431,7 @@ Item {
                     y: root.px(11.5)
                     visible: powerButton.icon === ""
                     size: root.fontPx(24)
-                    color: root.colors.text
+                    color: root.colors.primary
                 }
             }
         }
