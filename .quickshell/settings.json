@@ -117,6 +117,7 @@
         }
     ],
     "lockCommand": "$HOME/scripts/hypridle/lock-session.sh --force",
+    "lockScale": 0.85,
     "logoutCommand": "niri msg action quit --skip-confirmation",
     "matugenScheme": "scheme-neutral",
     "monoFontFamily": "JetBrainsMono Nerd Font Mono",

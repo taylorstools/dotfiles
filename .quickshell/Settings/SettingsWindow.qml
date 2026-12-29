@@ -75,7 +75,7 @@ Scope {
         { "page": "appearance", "label": "Overlay opacity", "terms": "cards rows fields buttons grey gray inner fill transparency" },
         { "page": "appearance", "label": "Animation duration", "terms": "speed motion slide fade open close" },
         { "page": "appearance", "label": "Attach flyouts to the taskbar", "terms": "connected floating windows 10 control center calendar clock notepad gap corners edge" },
-        { "page": "appearance", "label": "Panel corner radius", "terms": "rounded corners border radius flyout control center calendar clock launcher menu dock lock screen" },
+        { "page": "appearance", "label": "Panel corner radius", "terms": "rounded corners border radius flyout control center calendar clock launcher menu dock" },
         { "page": "appearance", "label": "Night light", "terms": "night mode blue light filter warm wlsunset" },
         { "page": "appearance", "label": "Night light warmth", "terms": "night mode temperature kelvin warm colour color" },
         { "page": "appearance", "label": "Blur behind panels", "terms": "frosted glass background effect" },
@@ -88,6 +88,7 @@ Scope {
         { "page": "appearance", "label": "Acrylic grain", "terms": "windows 11 mica noise texture" },
         { "page": "appearance", "label": "Full-screen background blur", "terms": "niri overview lock screen backdrop wallpaper strength sharp" },
         { "page": "appearance", "label": "Full-screen background dimming", "terms": "niri overview lock screen backdrop wallpaper dark darker brightness" },
+        { "page": "appearance", "label": "Lock screen size", "terms": "scale zoom bigger larger smaller clock date time username name password field text" },
         { "page": "appearance", "label": "Surface tint colour", "terms": "color tint accent primary secondary tertiary custom matugen grey gray background panels" },
         { "page": "appearance", "label": "Custom tint colour", "terms": "color hex picker eyedropper tint" },
         { "page": "appearance", "label": "Tint intensity", "terms": "tint amount strength colour color accent surfaces" },
@@ -966,7 +967,7 @@ Scope {
 
                                         SettingRow {
                                             label: "Attach flyouts to the taskbar"
-                                            description: "The control center, calendar and notepad sit against the taskbar and screen edge, like Windows 10, and so do the lock screen's corner cards. Off, they float with a gap."
+                                            description: "The control center, calendar and notepad sit against the taskbar and screen edge, like Windows 10. Off, they float with a gap."
                                             Toggle {
                                                 checked: Settings.attachPanels
                                                 onToggled: Settings.attachPanels = !Settings.attachPanels
@@ -975,7 +976,7 @@ Scope {
 
                                         SettingRow {
                                             label: "Panel corner radius"
-                                            description: "Every panel, flyout and menu, the dock and the lock screen. Attached flyouts only round the corner away from the taskbar and screen edge, and the attached notepad stays square."
+                                            description: "Every panel, flyout and menu, and the dock. Attached flyouts only round the corner away from the taskbar and screen edge, and the attached notepad stays square."
                                             StyledSlider {
                                                 wheelChanges: false
                                                 Layout.preferredWidth: 200
@@ -1151,6 +1152,22 @@ Scope {
                                             }
                                         }
 
+                                        SettingRow {
+                                            label: "Lock screen size"
+                                            description: "The lock screen's date, time, name and password field. They stay in the same place, and the corners keep their size."
+                                            // 50% to 150%, in steps of 5.
+                                            StyledSlider {
+                                                wheelChanges: false
+                                                Layout.preferredWidth: 200
+                                                value: Settings.lockScale - 0.5
+                                                steps: 20
+                                                onMoved: v => Settings.lockScale = Math.round(50 + v * 100) / 100
+                                            }
+                                            ValueText {
+                                                text: Math.round(Settings.lockScale * 100) + "%"
+                                            }
+                                        }
+
                                         // Blur strength is niri's setting: say so when niri's
                                         // config doesn't include the file this writes.
                                         Rectangle {
@@ -1272,7 +1289,7 @@ Scope {
 
                                         SettingRow {
                                             label: "Border on attached flyouts and notepad"
-                                            description: "When flyouts are attached to the taskbar, give the control center, calendar, notepad and the lock screen's corner cards this border too. Floating, they always have it."
+                                            description: "When flyouts are attached to the taskbar, give the control center, calendar and notepad this border too. Floating, they always have it."
                                             opacity: Settings.attachPanels ? 1 : 0.5
                                             Toggle {
                                                 checked: Settings.attachedPanelBorder

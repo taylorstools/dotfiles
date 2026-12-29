@@ -33,11 +33,14 @@ Item {
     // A new picture has started fading in.
     signal fading
 
-    // In px on screen, on the same scale as acrylic panels.
-    readonly property real sigma: Math.max(0, Settings.fullscreenBlur) * 0.4
+    // On taylorpc's screen (1536x960 logical pixels) it's in px, on the same
+    // scale as acrylic panels. Other sizes get the same share of the screen,
+    // so the picture looks as blurred at any resolution or scaling.
+    readonly property real baseSigma: Math.max(0, Settings.fullscreenBlur) * 0.4
+    readonly property real sigma: baseSigma * Math.min(width / 1536, height / 960)
     // With little or no blur, a third of the size would show.
     readonly property size decodeSize: {
-        const part = sigma >= 2 ? 3 : 1;
+        const part = baseSigma >= 2 ? 3 : 1;
         return Qt.size(Math.ceil(Theme.largestScreenPixels.width / part), Math.ceil(Theme.largestScreenPixels.height / part));
     }
     // Nothing until the login's wallpaper is decided, as on the desktop.

@@ -109,12 +109,15 @@ Singleton {
             "acrylicTint": 0.5,
             "acrylicLuminosity": 0.96,
             "acrylicGrain": 0.04,
-            // The full-screen wallpaper of the overview, lock screen and power
-            // menu (Widgets/BlurredWallpaper.qml): how much black goes over it
+            // The full-screen wallpaper of the overview and lock screen
+            // (Widgets/BlurredWallpaper.qml): how much black goes over it
             // (0..1), and its blur, 0 (sharp) to 100 on blurStrength's scale.
             // The defaults are the old effects wallpaper's look.
             "fullscreenDim": 0.7,
             "fullscreenBlur": 15,
+            // Size of the lock screen's date, time, name and password field
+            // (0.5 to 1.5); they stay in place.
+            "lockScale": 1,
             // Clipboard: "Clear all" removes pinned entries too, and the
             // history is cleared at login (Taylor's choice);
             // with the first off, pinned entries survive both.
@@ -208,6 +211,7 @@ Singleton {
     property alias acrylicGrain: adapter.acrylicGrain
     property alias fullscreenDim: adapter.fullscreenDim
     property alias fullscreenBlur: adapter.fullscreenBlur
+    property alias lockScale: adapter.lockScale
     property alias clipboardClearPinned: adapter.clipboardClearPinned
     property alias animationDuration: adapter.animationDuration
     property alias nightLight: stateAdapter.nightLight
@@ -306,6 +310,7 @@ Singleton {
             property real acrylicGrain: root.defaults.acrylicGrain
             property real fullscreenDim: root.defaults.fullscreenDim
             property int fullscreenBlur: root.defaults.fullscreenBlur
+            property real lockScale: root.defaults.lockScale
             property bool clipboardClearPinned: root.defaults.clipboardClearPinned
             property int animationDuration: root.defaults.animationDuration
             property real overlayOpacity: root.defaults.overlayOpacity

@@ -59,23 +59,16 @@ Scope {
     // Wallpaper.colorsCurrent) are each ready at their own moment. So the
     // colours stay as they were, the new picture waits once loaded
     // (holdBackground) until the colours are ready too, and both fade over
-    // together (backgroundFading). The cards' acrylic does the same: heldPath
-    // is the wallpaper it's fading from.
+    // together (backgroundFading).
     readonly property var themeColors: ({
             "primary": Theme.primary,
             "onPrimary": Theme.onPrimary,
             "text": Theme.surfaceText,
-            "variantText": Theme.surfaceVariantText,
-            "field": Theme.surfaceContainerHigh,
             "avatar": Theme.surfaceContainerHighest,
             "hover": Theme.widgetHover,
-            "error": Theme.error,
-            "border": Theme.blurBorder,
-            "base": Theme.acrylicBase,
-            "tint": Theme.popupBackground
+            "error": Theme.error
         })
     property var heldColors: themeColors
-    property string heldPath: ""
     // 0 = the held colours, 1 = Theme's.
     property real colorMix: 1
     readonly property int backgroundFadeDuration: Math.max(0, Number(Settings.wallpaperFadeDuration) || 0)
@@ -93,11 +86,8 @@ Scope {
         return mixed;
     }
 
-    function holdColors(oldPath) {
+    function holdColors() {
         colorFade.stop();
-        // Changed again before the last change showed: still on heldPath.
-        if (colorMix > 0)
-            heldPath = oldPath;
         heldColors = colors;
         colorMix = 0;
         colorHoldTimeout.restart();
@@ -124,7 +114,7 @@ Scope {
             root.lastPath = Wallpaper.path;
             // At login there's nothing on screen yet to fade from.
             if (root.showing && oldPath !== "" && !Wallpaper.startupPending)
-                root.holdColors(oldPath);
+                root.holdColors();
         }
     }
 
@@ -480,7 +470,6 @@ Scope {
                 id: surface
                 anchors.fill: parent
                 lock: root
-                screen: lockSurface.screen
                 Component.onCompleted: focusInput()
             }
         }
@@ -525,7 +514,6 @@ Scope {
                 layer.enabled: true
                 animated: false
                 lock: root
-                screen: fadeWindow.modelData
             }
 
             Connections {
@@ -561,7 +549,6 @@ Scope {
             id: previewSurface
             anchors.fill: parent
             lock: root
-            screen: previewWindow.screen
             showBackground: root.previewing
         }
 
