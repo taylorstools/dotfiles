@@ -1,16 +1,18 @@
 import QtQuick
+import Quickshell
 import Quickshell.Widgets
 import qs.Common
 
 // One tray item: left click activates, right click opens the app's menu,
 // middle click is the secondary action, scrolling scrolls. Used on the bar
-// (tray not collapsed) and in the tray flyout. `menuWindow` is the window
-// the app's menu opens from; `activated` fires after a left-click activate.
+// (tray not collapsed) and in the tray flyout. The menu is drawn by
+// Bar/ContextMenu.qml; `activated` fires after a left-click activate.
 Item {
     id: root
 
     required property var modelData
-    property var menuWindow: null
+    // On the bar: the menu floats above the bar, not just above the icon.
+    property bool onBar: false
     property real iconSize: 16
 
     signal activated
@@ -42,9 +44,11 @@ Item {
             if (event.button === Qt.MiddleButton) {
                 item.secondaryActivate();
             } else if (event.button === Qt.RightButton || item.onlyMenu) {
-                if (item.hasMenu && root.menuWindow) {
-                    const p = root.mapToItem(null, 0, 0);
-                    item.display(root.menuWindow, p.x, p.y);
+                const screen = root.QsWindow.window?.screen;
+                if (item.hasMenu && screen) {
+                    const p = root.mapToItem(null, root.width / 2, 0);
+                    const y = root.onBar ? screen.height - Theme.barThickness : p.y;
+                    Popouts.openTrayMenu(screen, p.x, y - Theme.spacingS, item.menu);
                 }
             } else {
                 item.activate();

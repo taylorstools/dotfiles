@@ -116,7 +116,7 @@ Scope {
             anchors.centerIn: parent
             width: 420
             height: content.implicitHeight + Theme.spacingL * 2
-            radius: Theme.cornerRadius
+            radius: Theme.flyoutRadius
             color: backdrop.panelColor
             border.width: 1
             border.color: Theme.blurBorder

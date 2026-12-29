@@ -28,7 +28,7 @@ PanelWindow {
     // Attached to the screen edge: the panel reaches this far past it, so its
     // corners and border on that side are off screen and it looks square
     // there, like the attached flyouts.
-    readonly property real overshoot: Theme.cornerRadius + 1
+    readonly property real overshoot: Theme.flyoutRadius + 1
 
     // The app whose right-click menu is open, or "". It keeps the dock out
     // and the icon lit while the menu is up.
@@ -141,7 +141,7 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         width: root.dockWidth + root.overshoot
         height: column.implicitHeight + root.spacing * 2
-        radius: Theme.cornerRadius
+        radius: Theme.flyoutRadius
         color: backdrop.panelColor
         // The Dock page's Border toggle turns it on; its colour is the panel
         // border from Settings > Appearance.

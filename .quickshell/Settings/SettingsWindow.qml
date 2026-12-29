@@ -75,7 +75,7 @@ Scope {
         { "page": "appearance", "label": "Overlay opacity", "terms": "cards rows fields buttons grey gray inner fill transparency" },
         { "page": "appearance", "label": "Animation duration", "terms": "speed motion slide fade open close" },
         { "page": "appearance", "label": "Attach flyouts to the taskbar", "terms": "connected floating windows 10 control center calendar clock notepad gap corners edge" },
-        { "page": "appearance", "label": "Flyout corner radius", "terms": "rounded corners border radius control center calendar clock" },
+        { "page": "appearance", "label": "Panel corner radius", "terms": "rounded corners border radius flyout control center calendar clock launcher menu dock lock screen" },
         { "page": "appearance", "label": "Night light", "terms": "night mode blue light filter warm wlsunset" },
         { "page": "appearance", "label": "Night light warmth", "terms": "night mode temperature kelvin warm colour color" },
         { "page": "appearance", "label": "Blur behind panels", "terms": "frosted glass background effect" },
@@ -86,8 +86,8 @@ Scope {
         { "page": "appearance", "label": "Acrylic tint", "terms": "windows 11 mica muted grey gray colour color amount" },
         { "page": "appearance", "label": "Acrylic luminosity", "terms": "windows 11 mica brightness even contrast readable" },
         { "page": "appearance", "label": "Acrylic grain", "terms": "windows 11 mica noise texture" },
-        { "page": "appearance", "label": "Full-screen background blur", "terms": "niri overview lock screen power menu backdrop wallpaper strength sharp" },
-        { "page": "appearance", "label": "Full-screen background dimming", "terms": "niri overview lock screen power menu backdrop wallpaper dark darker brightness" },
+        { "page": "appearance", "label": "Full-screen background blur", "terms": "niri overview lock screen backdrop wallpaper strength sharp" },
+        { "page": "appearance", "label": "Full-screen background dimming", "terms": "niri overview lock screen backdrop wallpaper dark darker brightness" },
         { "page": "appearance", "label": "Surface tint colour", "terms": "color tint accent primary secondary tertiary custom matugen grey gray background panels" },
         { "page": "appearance", "label": "Custom tint colour", "terms": "color hex picker eyedropper tint" },
         { "page": "appearance", "label": "Tint intensity", "terms": "tint amount strength colour color accent surfaces" },
@@ -651,7 +651,8 @@ Scope {
                                             onToggled: Settings.powerMenuShowWindows = !Settings.powerMenuShowWindows
                                         }
                                         CommandLabel {
-                                            icon: "window"
+                                            // Empty: the Windows logo.
+                                            icon: ""
                                             text: "Windows"
                                             opacity: Settings.powerMenuShowWindows ? 1 : 0.5
                                         }
@@ -973,8 +974,8 @@ Scope {
                                         }
 
                                         SettingRow {
-                                            label: "Flyout corner radius"
-                                            description: "The control center, calendar and lock screen, attached or floating. Attached, only the corner away from the taskbar and screen edge is rounded; the notepad stays square."
+                                            label: "Panel corner radius"
+                                            description: "Every panel, flyout and menu, the dock and the lock screen. Attached flyouts only round the corner away from the taskbar and screen edge, and the attached notepad stays square."
                                             StyledSlider {
                                                 wheelChanges: false
                                                 Layout.preferredWidth: 200
@@ -1122,7 +1123,7 @@ Scope {
 
                                         SettingRow {
                                             label: "Full-screen background blur"
-                                            description: "How blurred the wallpaper behind the overview, lock screen and power menu is, separate from the panels' blur strength."
+                                            description: "How blurred the wallpaper behind the overview and lock screen is, separate from the panels' blur strength."
                                             StyledSlider {
                                                 wheelChanges: false
                                                 Layout.preferredWidth: 200
@@ -1137,7 +1138,7 @@ Scope {
 
                                         SettingRow {
                                             label: "Full-screen background dimming"
-                                            description: "How dark the wallpaper behind the overview, lock screen and power menu is. The taskbar, dock and panels stay as they are."
+                                            description: "How dark the wallpaper behind the overview and lock screen is. The taskbar, dock and panels stay as they are."
                                             StyledSlider {
                                                 wheelChanges: false
                                                 Layout.preferredWidth: 200
@@ -2112,17 +2113,32 @@ Scope {
     }
 
     component CommandLabel: Row {
+        id: commandLabel
+
         property string icon
         property alias text: label.text
 
         Layout.preferredWidth: 110
         spacing: Theme.spacingS
 
-        MaterialIcon {
+        Item {
             anchors.verticalCenter: parent.verticalCenter
-            name: parent.icon
-            size: 18
-            color: Theme.surfaceVariantText
+            width: 18
+            height: 18
+
+            MaterialIcon {
+                visible: name !== ""
+                name: commandLabel.icon
+                size: 18
+                color: Theme.surfaceVariantText
+            }
+
+            WindowsLogo {
+                anchors.centerIn: parent
+                visible: commandLabel.icon === ""
+                size: 18
+                color: Theme.surfaceVariantText
+            }
         }
 
         StyledText {

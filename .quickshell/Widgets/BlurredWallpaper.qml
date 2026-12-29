@@ -3,7 +3,7 @@ import qs.Common
 import qs.Services
 
 // The full-screen wallpaper background: the overview backdrop
-// (Wallpaper/Backdrop.qml), the lock screen and the power menu. Only the
+// (Wallpaper/Backdrop.qml) and the lock screen. Only the
 // wallpaper, blurred (Settings.fullscreenBlur, sharp at 0) and darkened
 // (Settings.fullscreenDim). Not acrylic like the panels: that evens out the
 // brightness and mutes the colours, which looks grey on a whole screen.

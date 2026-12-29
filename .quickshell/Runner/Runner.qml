@@ -446,7 +446,7 @@ Scope {
             anchors.centerIn: parent
             width: Config.runnerWidth
             height: pad * 2 + Theme.spacingM * 2 + field.height + rowHeight * Config.runnerVisibleRows + footer.height
-            radius: Theme.cornerRadius
+            radius: Theme.flyoutRadius
             color: backdrop.panelColor
             border.width: 1
             border.color: Theme.blurBorder

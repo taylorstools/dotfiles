@@ -405,15 +405,17 @@ Scope {
                         font.pixelSize: Theme.fontSizeLarge
                     }
 
-                    IconButton {
-                        icon: root.expanded ? "unfold_less" : "unfold_more"
-                        iconRotation: 90
-                        onClicked: root.expanded = !root.expanded
-                    }
+                    ButtonCard {
+                        CardButton {
+                            icon: root.expanded ? "unfold_less" : "unfold_more"
+                            iconRotation: 90
+                            onClicked: root.expanded = !root.expanded
+                        }
 
-                    IconButton {
-                        icon: "close"
-                        onClicked: root.hide()
+                        CardButton {
+                            icon: "close"
+                            onClicked: root.hide()
+                        }
                     }
                 }
 
@@ -611,22 +613,24 @@ Scope {
                     Layout.fillHeight: false
                     spacing: Theme.spacingS
 
-                    IconButton {
-                        icon: "save"
-                        text: "Save"
-                        onClicked: root.save()
-                    }
+                    ButtonCard {
+                        CardButton {
+                            icon: "save"
+                            text: "Save"
+                            onClicked: root.save()
+                        }
 
-                    IconButton {
-                        icon: "folder_open"
-                        text: "Open"
-                        onClicked: root.pickFile("open")
-                    }
+                        CardButton {
+                            icon: "folder_open"
+                            text: "Open"
+                            onClicked: root.pickFile("open")
+                        }
 
-                    IconButton {
-                        icon: "note_add"
-                        text: "New"
-                        onClicked: root.newTab()
+                        CardButton {
+                            icon: "note_add"
+                            text: "New"
+                            onClicked: root.newTab()
+                        }
                     }
 
                     Item {
@@ -661,5 +665,27 @@ Scope {
                 }
             }
         }
+    }
+
+    // Buttons as one group, like the control center's settings, lock and
+    // power, filled like the text box.
+    component ButtonCard: Rectangle {
+        default property alias buttons: buttonRow.data
+
+        implicitWidth: buttonRow.implicitWidth + 6
+        implicitHeight: 38
+        radius: 10
+        color: Theme.surfaceContainerHigh
+
+        Row {
+            id: buttonRow
+            anchors.centerIn: parent
+            spacing: 4
+        }
+    }
+
+    component CardButton: IconButton {
+        implicitHeight: 32
+        radius: 8
     }
 }

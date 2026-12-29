@@ -10,7 +10,7 @@ import qs.Widgets
 // like the other bar flyouts: opening it closes them, and a click on another
 // flyout's button, elsewhere on the bar or anywhere outside, or Esc, closes
 // it. Left-clicking an icon activates it and closes the flyout; right-click
-// menus open from here.
+// menus open above the icon.
 Scope {
     id: root
 
@@ -150,7 +150,7 @@ Scope {
             anchors.bottomMargin: Theme.attachPanels ? -overshoot : Theme.spacingS
             width: grid.implicitWidth + pad * 2
             height: grid.implicitHeight + pad * 2 + overshoot
-            radius: Theme.attachPanels ? Theme.flyoutRadius : Theme.cornerRadius
+            radius: Theme.flyoutRadius
             color: backdrop.panelColor
             border.width: Theme.edgePanelBorder ? 1 : 0
             border.color: Theme.blurBorder
@@ -174,7 +174,6 @@ Scope {
 
                     delegate: TrayIcon {
                         iconSize: root.iconSize
-                        menuWindow: window
                         onActivated: root.close()
                     }
                 }

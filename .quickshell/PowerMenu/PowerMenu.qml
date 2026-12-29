@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -7,10 +6,9 @@ import qs.Common
 import qs.Services
 import qs.Widgets
 
-// Full-screen power menu, a copy of Taylor's wlogout setup: six buttons in a
-// row over the dimmed, blurred wallpaper the lock uses (BlurredWallpaper),
-// icons in matugen's light-scheme tertiary that grow and brighten on hover.
-// Keys as in wlogout: L lock, E log out, Z sleep, S shut down, R reboot,
+// Power menu: a centred panel with up to six buttons, floating over the
+// desktop like the launcher.
+// Keys: L lock, E log out, Z sleep, S shut down, R reboot,
 // W reboot into Windows; Esc closes. Each button's command, and whether it
 // shows, is on the settings window's Power page.
 //   qs ipc call powermenu toggle    (the control center's power button too)
@@ -50,51 +48,42 @@ Scope {
             "run": () => Power.logout()
         },
         {
-            "icon": "sleep",
+            "icon": "bedtime",
             "text": "Sleep",
             "key": "z",
             "shown": Settings.powerMenuShowSleep,
             "run": () => Power.sleep()
         },
         {
-            "icon": "shutdown",
+            "icon": "power_settings_new",
             "text": "Shutdown",
             "key": "s",
             "shown": Settings.powerMenuShowShutdown,
             "run": () => Power.shutdown()
         },
         {
-            "icon": "reboot",
+            "icon": "restart_alt",
             "text": "Reboot",
             "key": "r",
             "shown": Settings.powerMenuShowReboot,
             "run": () => Power.restart()
         },
         {
-            "icon": "windows",
+            // Its logo is drawn below (WindowsLogo).
+            "icon": "",
             "text": "Windows",
             "key": "w",
             "shown": Settings.powerMenuShowWindows,
             "run": () => Power.windows()
         }
     ]
-    // Hidden buttons are gone, keys included; the rest share the row.
+    // Hidden buttons are gone, keys included; the card shrinks to fit the rest.
     readonly property var buttons: allButtons.filter(b => b.shown)
-
-    // wlogout's measurements: 230px around the grid (its row came out 25px
-    // narrower than that, measured against screenshots), 10px around each
-    // button, icons 60px (85px hovered), labels 63px above a button's bottom.
-    readonly property real gridMargin: 230
-    readonly property real gridShrink: 25
-    readonly property real buttonMargin: 10
-    readonly property real iconSize: 60
-    readonly property real hoverIconSize: 85
-    readonly property real labelLift: 63
 
     function open() {
         if (!motion.mapped) {
             const screens = Array.from(Quickshell.screens);
-            window.screen = screens.find(s => s.name === Niri.focusedOutput) ?? screens[0];
+            menuWindow.screen = screens.find(s => s.name === Niri.focusedOutput) ?? screens[0];
         }
         shown = true;
     }
@@ -133,18 +122,8 @@ Scope {
         shown: root.shown
     }
 
-    // Label widths, so each button is its label plus an equal share of the
-    // rest of the row, as GTK lays out wlogout's grid. Regular weight: wlogout
-    // asked for "Inter Light", which GTK didn't find, and drew regular Inter.
-    FontMetrics {
-        id: labelMetrics
-        font.family: Theme.fontFamily
-        font.weight: Font.Normal
-        font.pixelSize: 20
-    }
-
     PanelWindow {
-        id: window
+        id: menuWindow
 
         visible: motion.mapped
         anchors {
@@ -153,13 +132,45 @@ Scope {
             left: true
             right: true
         }
-        // Over the taskbar too, like wlogout.
+        // Over the taskbar too, so a click there closes it.
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
 
         WlrLayershell.namespace: "qstest:powermenu"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+        onVisibleChanged: {
+            if (visible)
+                applyBlur();
+        }
+
+        Item {
+            // Follows the panel's open/close scaling, so the blur grows with it.
+            Region {
+                id: blurRegion
+                x: panel.x + panel.width * (1 - panel.scale) / 2
+                y: panel.y + panel.height * (1 - panel.scale) / 2
+                width: panel.width * panel.scale
+                height: panel.height * panel.scale
+            }
+        }
+
+        Connections {
+            target: Settings
+            function onBlurChanged() {
+                menuWindow.applyBlur();
+            }
+        }
+
+        // niri's own blur, for when WallpaperBackdrop isn't drawing one.
+        function applyBlur() {
+            // Region.radius only exists in newer Quickshell builds.
+            if ("radius" in blurRegion)
+                blurRegion.radius = panel.radius;
+            if (menuWindow.BackgroundEffect !== undefined)
+                menuWindow.BackgroundEffect.blurRegion = Settings.blur && !Wallpaper.xrayBackdrop ? blurRegion : null;
+        }
 
         Item {
             id: content
@@ -181,100 +192,99 @@ Scope {
                 }
             }
 
-            Rectangle {
-                anchors.fill: parent
-                color: "black"
-            }
-
-            // The same background as the overview and lock screen. Already
-            // decoded for the overview backdrop (Wallpaper/Backdrop.qml), so
-            // opening never waits on it.
-            BlurredWallpaper {
-                anchors.fill: parent
-            }
-
-            // A click outside the buttons closes.
+            // A click outside the panel closes.
             MouseArea {
                 anchors.fill: parent
                 onClicked: root.shown = false
             }
 
-            Row {
-                id: grid
+            Rectangle {
+                id: panel
 
-                readonly property real labelsWidth: root.buttons.reduce((sum, b) => sum + labelMetrics.advanceWidth(b.text), 0)
-                readonly property real share: (width - labelsWidth) / root.buttons.length
+                readonly property real pad: 16
 
-                x: root.gridMargin
-                y: root.gridMargin
-                width: parent.width - root.gridMargin * 2 - root.gridShrink
-                height: parent.height - root.gridMargin * 2
+                // Grows in from 95% like the launcher.
+                scale: 0.95 + 0.05 * motion.progress
+                x: Theme.snap((parent.width - width) / 2, menuWindow.devicePixelRatio)
+                y: Theme.snap((parent.height - height) / 2, menuWindow.devicePixelRatio)
+                width: grid.width + pad * 2
+                height: grid.height + pad * 2
+                radius: Theme.flyoutRadius
+                color: backdrop.panelColor
+                border.width: 1
+                border.color: Theme.blurBorder
 
-                Repeater {
-                    model: root.buttons
+                WallpaperBackdrop {
+                    id: backdrop
+                    window: menuWindow
+                    onActiveChanged: menuWindow.applyBlur()
+                }
 
-                    delegate: Item {
-                        id: cell
+                // Swallow clicks between the buttons, so they don't close it.
+                MouseArea {
+                    anchors.fill: parent
+                }
 
-                        required property var modelData
-                        readonly property bool hovered: cellMouse.containsMouse
-                        property color tone: hovered ? Theme.tertiary : Theme.tertiaryLightScheme
+                Row {
+                    id: grid
 
-                        width: labelMetrics.advanceWidth(modelData.text) + grid.share
-                        height: grid.height
+                    x: panel.pad
+                    y: panel.pad
+                    spacing: 8
 
-                        Behavior on tone {
-                            ColorAnimation {
-                                duration: 200
-                            }
-                        }
+                    Repeater {
+                        model: root.buttons
 
-                        MouseArea {
-                            id: cellMouse
-                            anchors.fill: parent
-                            anchors.margins: root.buttonMargin
-                            hoverEnabled: true
-                            onClicked: root.choose(cell.modelData)
-                        }
+                        delegate: Rectangle {
+                            id: cell
 
-                        Image {
-                            id: icon
+                            required property var modelData
 
-                            property real size: cell.hovered ? root.hoverIconSize : root.iconSize
+                            width: 112
+                            height: 119
+                            radius: Theme.cornerRadius / 1.5
+                            // The launcher's selected row.
+                            color: cellMouse.containsMouse ? Theme.withAlpha(Theme.primary, 0.18) : "transparent"
 
-                            anchors.centerIn: parent
-                            width: size
-                            // Keeps the picture's shape (the lock is taller than wide).
-                            height: implicitWidth > 0 ? size * implicitHeight / implicitWidth : size
-                            source: "icons/" + cell.modelData.icon + ".png"
-                            mipmap: true
-                            visible: false
+                            Column {
+                                anchors.centerIn: parent
 
-                            // wlogout's bounce: cubic-bezier(.55, 0, .28, 1.682) over 200 ms.
-                            Behavior on size {
-                                NumberAnimation {
-                                    duration: 200
-                                    easing.type: Easing.BezierSpline
-                                    easing.bezierCurve: [0.55, 0.0, 0.28, 1.682, 1, 1]
+                                Item {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 36
+                                    height: 36
+
+                                    MaterialIcon {
+                                        visible: cell.modelData.icon !== ""
+                                        name: cell.modelData.icon
+                                        size: 36
+                                        color: Theme.surfaceText
+                                    }
+
+                                    WindowsLogo {
+                                        anchors.centerIn: parent
+                                        visible: cell.modelData.icon === ""
+                                        size: 36
+                                        color: Theme.surfaceText
+                                    }
+                                }
+
+                                StyledText {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    topPadding: 27
+                                    text: cell.modelData.text
+                                    color: Theme.surfaceText
+                                    font.pixelSize: 14
                                 }
                             }
-                        }
 
-                        // The icons are white; this paints them in the tone.
-                        MultiEffect {
-                            anchors.fill: icon
-                            source: icon
-                            colorization: 1
-                            colorizationColor: cell.tone
-                        }
-
-                        StyledText {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: parent.height - root.buttonMargin - root.labelLift - height / 2
-                            text: cell.modelData.text
-                            color: cell.tone
-                            font.weight: Font.Normal
-                            font.pixelSize: 20
+                            MouseArea {
+                                id: cellMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.choose(cell.modelData)
+                            }
                         }
                     }
                 }

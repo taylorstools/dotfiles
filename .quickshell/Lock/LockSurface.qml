@@ -66,7 +66,7 @@ Item {
         color: "black"
     }
 
-    // The same background as the overview and power menu. A new one while
+    // The same background as the overview. A new one while
     // locked (the auto-change runs under the lock) fades in once the colours
     // are ready too, and the Lock fades the colours with it.
     BlurredWallpaper {
@@ -461,13 +461,15 @@ Item {
                         "command": "systemctl reboot"
                     },
                     {
-                        // Restart into Windows.
-                        "icon": "window",
+                        // Restart into Windows: its logo is drawn below.
+                        "icon": "",
                         "command": "$HOME/scripts/refind_boot-to-windows.sh"
                     }
                 ]
 
                 delegate: IconButton {
+                    id: powerButton
+
                     required property var modelData
 
                     implicitHeight: root.px(40)
@@ -477,6 +479,14 @@ Item {
                     contentColor: root.colors.text
                     hoverColor: root.colors.hover
                     onClicked: Quickshell.execDetached(["sh", "-c", modelData.command])
+
+                    WindowsLogo {
+                        x: root.px(11.5)
+                        y: root.px(11.5)
+                        visible: powerButton.icon === ""
+                        size: root.fontPx(24)
+                        color: root.colors.text
+                    }
                 }
             }
         }

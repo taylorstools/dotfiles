@@ -396,7 +396,7 @@ Scope {
                                 }
                             }
 
-                            // The full-screen power menu (PowerMenu/PowerMenu.qml).
+                            // The power menu (PowerMenu/PowerMenu.qml).
                             IconButton {
                                 implicitHeight: 32
                                 radius: 8

@@ -7,8 +7,7 @@ import qs.Widgets
 // backdrop by its namespace (dot_config/niri/custom/rules.kdl), so it's never
 // seen outside the overview: the backdrop is the bottom of the stack, under
 // the desktop's own wallpaper (Background.qml). Also keeps the picture decoded
-// for the lock screen and power menu, which ask for the same one (Qt's image
-// cache).
+// for the lock screen, which asks for the same one (Qt's image cache).
 PanelWindow {
     required property var modelData
 

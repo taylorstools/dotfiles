@@ -8,9 +8,8 @@ import qs.Widgets
 
 // Key press menu, the replacement for wlr-which-key: a list of keys, each
 // running a command. Press a key to run its command; Esc, a click outside or
-// a key with no entry does nothing but close. Keys in the monospace font,
-// descriptions in the normal one (Settings > Appearance). The entries are on
-// the settings window's Key press menu page (Settings.keyPressEntries).
+// a key with no entry does nothing but close. The entries are on the settings
+// window's Key press menu page (Settings.keyPressEntries).
 //   qs ipc call keypress toggle      (Mod+X)
 Scope {
     id: root
@@ -164,12 +163,15 @@ Scope {
             opacity: motion.progress
             scale: 0.95 + 0.05 * motion.progress
 
-            readonly property real pad: 25
+            readonly property real pad: Theme.spacingL
 
-            anchors.centerIn: parent
+            // Centred on whole screen pixels: half a pixel off, the letters
+            // can't be centred in their boxes.
+            x: Theme.snap((parent.width - width) / 2, window.devicePixelRatio)
+            y: Theme.snap((parent.height - height) / 2, window.devicePixelRatio)
             width: list.implicitWidth + pad * 2
             height: list.implicitHeight + pad * 2
-            radius: Theme.cornerRadius
+            radius: Theme.flyoutRadius
             color: backdrop.panelColor
             border.width: 1
             border.color: Theme.blurBorder
@@ -184,8 +186,7 @@ Scope {
 
                 anchors.centerIn: parent
                 // As wide as the widest row, so every row's hover fills it.
-                width: Math.max(0, ...Array.from(children).map(c => c.implicitWidth ?? 0))
-                spacing: 2
+                width: Math.max(232, ...Array.from(children).map(c => c.implicitWidth ?? 0))
 
                 Repeater {
                     model: root.entries
@@ -197,8 +198,8 @@ Scope {
 
                         width: list.width
                         implicitWidth: line.implicitWidth + Theme.spacingS * 2
-                        height: line.implicitHeight + 4
-                        radius: 6
+                        height: 32
+                        radius: Theme.cornerRadius / 1.5
                         color: rowMouse.containsMouse ? Theme.widgetHover : "transparent"
 
                         Row {
@@ -207,29 +208,49 @@ Scope {
                             anchors.left: parent.left
                             anchors.leftMargin: Theme.spacingS
                             anchors.verticalCenter: parent.verticalCenter
+                            spacing: Theme.spacingM
 
-                            Text {
-                                anchors.baseline: desc.baseline
-                                text: row.modelData.key
-                                color: Theme.primary
-                                font.family: Theme.monoFamily
-                                font.pixelSize: 16
-                                renderType: Text.NativeRendering
-                            }
+                            // The key, as typed: a capital needs Shift.
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.max(24, keyText.implicitWidth + 10)
+                                height: 22
+                                radius: Theme.cornerRadius / 2
+                                color: Theme.surfaceContainerHigh
+                                border.width: 1
+                                border.color: Theme.withAlpha(Theme.primary, 0.25)
 
-                            Text {
-                                anchors.baseline: desc.baseline
-                                text: " ➜ "
-                                color: Theme.surfaceVariantText
-                                font.family: Theme.monoFamily
-                                font.pixelSize: 16
-                                renderType: Text.NativeRendering
+                                // Centred by its shape, not its line of text:
+                                // that puts a p or an r low in the box.
+                                // Measured 16 times as large, because Qt
+                                // rounds the measurements to whole pixels.
+                                TextMetrics {
+                                    id: keyShape
+                                    font.family: keyText.font.family
+                                    font.weight: keyText.font.weight
+                                    font.pixelSize: keyText.font.pixelSize * 16
+                                    text: keyText.text
+                                }
+
+                                StyledText {
+                                    id: keyText
+
+                                    readonly property rect ink: keyShape.tightBoundingRect
+                                    readonly property real dpr: window.devicePixelRatio
+
+                                    x: Theme.snap(parent.width / 2 - (ink.x + ink.width / 2) / 16, dpr)
+                                    y: Theme.snap(parent.height / 2 - baselineOffset - (ink.y + ink.height / 2) / 16, dpr)
+                                    text: row.modelData.key
+                                    color: Theme.primary
+                                    font.pixelSize: 13
+                                }
                             }
 
                             StyledText {
-                                id: desc
+                                anchors.verticalCenter: parent.verticalCenter
                                 text: row.modelData.desc ?? ""
-                                font.pixelSize: 16
+                                color: Theme.surfaceText
+                                font.pixelSize: 14
                             }
                         }
 

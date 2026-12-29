@@ -66,7 +66,7 @@ Item {
 
             delegate: TrayIcon {
                 iconSize: root.iconSize
-                menuWindow: root.QsWindow.window
+                onBar: true
             }
         }
     }

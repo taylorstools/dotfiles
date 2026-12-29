@@ -32,9 +32,6 @@ Singleton {
     readonly property color onPrimary: pick("on_primary", "#21314a")
     readonly property color secondary: pick("secondary", "#bfc6d4")
     readonly property color tertiary: pick("tertiary", "#dcbce0")
-    // The light scheme's tertiary whatever the mode: the power menu's resting
-    // colour (wlogout's @light, which matugen's own templates still use).
-    readonly property color tertiaryLightScheme: root._palette?.colors?.tertiary?.light?.color ?? "#535f70"
     // Backgrounds get Settings.surfaceTint of the tint colour mixed in.
     readonly property color surface: tint(pick("surface", "#111418"))
     readonly property color surfaceText: pick("on_background", "#e1e2e8")
@@ -144,11 +141,11 @@ Singleton {
     // floating, and attached only with Settings.attachedPanelBorder.
     readonly property bool edgePanelBorder: !attachPanels || Settings.attachedPanelBorder
     // The notepad is square when attached.
-    readonly property real notepadRadius: attachPanels ? 0 : cornerRadius
-    // The control center and calendar keep Settings.flyoutRadius either way.
-    // Attached, they reach flyoutOvershoot past the taskbar and the screen
-    // edge, so the corners and border on those sides are off screen and only
-    // the free top-left corner shows the radius.
+    readonly property real notepadRadius: attachPanels ? 0 : flyoutRadius
+    // Every panel's corners (Settings.flyoutRadius); cornerRadius is for the
+    // parts inside them. Attached flyouts keep it too: they reach
+    // flyoutOvershoot past the taskbar and the screen edge, so the corners and
+    // border on those sides are off screen and only the free corner shows it.
     readonly property real flyoutRadius: Math.max(0, Math.min(30, Number(Settings.flyoutRadius ?? 12)))
     readonly property real flyoutOvershoot: attachPanels ? flyoutRadius + 1 : 0
 

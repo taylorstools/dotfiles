@@ -30,6 +30,8 @@ Singleton {
     property real contextMenuY: 0
     property string contextMenuSide: "top"
     property var contextMenuItems: []
+    // A tray app's own menu (a QsMenuHandle), shown instead of the rows.
+    property var contextMenuHandle: null
 
     // The centred panel that's open (launcher, runner, clipboard, switcher,
     // keypress, emoji, snip, nightpanel, powermenu), or "". Only one shows at
@@ -51,7 +53,13 @@ Singleton {
         openContextMenu(screen, side, x, y, items);
     }
 
-    function openContextMenu(screen, side, x, y, items) {
+    // The menu a tray app sent, centred on x and opening upwards from y.
+    function openTrayMenu(screen, x, y, handle) {
+        openContextMenu(screen, "top", x, y, [], handle);
+    }
+
+    function openContextMenu(screen, side, x, y, items, handle = null) {
+        contextMenuHandle = handle;
         contextMenuSide = side;
         contextMenuX = x;
         contextMenuY = y;

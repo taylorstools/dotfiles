@@ -194,7 +194,7 @@ Scope {
             anchors.centerIn: parent
             width: Config.launcherWidth
             height: Math.min(parent.height - 80, Config.launcherHeight)
-            radius: Theme.cornerRadius
+            radius: Theme.flyoutRadius
             color: backdrop.panelColor
             border.width: 1
             border.color: Theme.blurBorder

@@ -194,7 +194,7 @@ Scope {
             width: Config.launcherWidth
             // Exactly six rows of emoji.
             height: Math.min(parent.height - 80, 496)
-            radius: Theme.cornerRadius
+            radius: Theme.flyoutRadius
             color: backdrop.panelColor
             border.width: 1
             border.color: Theme.blurBorder

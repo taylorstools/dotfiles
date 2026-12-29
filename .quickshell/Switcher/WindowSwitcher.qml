@@ -476,7 +476,7 @@ Scope {
             anchors.centerIn: parent
             width: Config.switcherWidth
             height: pad * 2 + Theme.spacingM * 2 + field.height + rowHeight * Config.switcherVisibleRows + hintText.height
-            radius: Theme.cornerRadius
+            radius: Theme.flyoutRadius
             color: backdrop.panelColor
             border.width: 1
             border.color: Theme.blurBorder
