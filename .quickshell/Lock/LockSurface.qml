@@ -1,20 +1,29 @@
 import QtQuick
 import Quickshell
+import Quickshell.Widgets
 import qs.Common
 import qs.Services
 import qs.Widgets
 
-// What one screen of the lock shows, a copy of Taylor's hyprlock.conf
-// (dot_config/hypr before the switch): the blurred wallpaper, date and time,
-// the user, the password field, battery bottom left and power icons bottom
-// right. Sizes are written as they were on the 2880x1800 laptop screen, in
-// hyprlock's pixels and font points; hp() and fp() scale them to this screen,
-// so the lock looks the same at any resolution or output scale.
+// What one screen of the lock shows, styled like the shell's other panels:
+// the blurred wallpaper, a card with the date, time, user and password field,
+// the battery bottom left and power buttons bottom right.
+//
+// The two corner cards follow the flyouts' settings: attached to the screen's
+// corners or floating off them (Settings.attachPanels), with a border when
+// floating, and attached only with Settings.attachedPanelBorder. All three
+// cards take the flyouts' corner radius.
+//
+// Sizes are the mockup's, for taylorpc's screen (1536x960 logical pixels).
+// px() takes 90% of them (`shrink`) and scales that to this screen, so the lock
+// looks the same on any. The radius is a setting, so it's left as it is.
 Item {
     id: root
 
-    // The Lock scope: password, state and actions are shared by every screen.
+    // The Lock scope: password, state, colours and actions, shared by every screen.
     required property var lock
+    // The ShellScreen it's on: the cards line their acrylic up with it.
+    property var screen: null
     // Off for the copy that fades in and out (Lock.qml): it shows the lock
     // as it stands, without replaying the dots' typing animations.
     property bool animated: true
@@ -22,40 +31,24 @@ Item {
     // this off so it holds no copy of the picture (Lock.qml).
     property bool showBackground: true
 
-    // matugen's tertiary in the light and dark scheme ($light and $lighter
-    // in hyprlock.conf), held back by the Lock while the wallpaper changes.
-    readonly property color light: lock.light
-    readonly property color lighter: lock.lighter
-    // One pixel of the 2880x1800 screen on this one. The smaller ratio, like
-    // CSS's vmin, so a wider or narrower screen doesn't push anything off it.
-    // 1 until the surface has a size: a font size of 0 makes Qt print a warning.
-    readonly property real unit: width > 0 && height > 0 ? Math.min(width / 2880, height / 1800) : 1
+    readonly property var colors: lock.colors
+    // Everything's size next to the mockup's, which was too big on screen.
+    readonly property real shrink: 0.9
+    // The smaller ratio, like CSS's vmin, so a wider or narrower screen
+    // doesn't push anything off it. 1 until the surface has a size: a font
+    // size of 0 makes Qt print a warning.
+    readonly property real unit: width > 0 && height > 0 ? shrink * Math.min(width / 1536, height / 960) : 1
 
     // Screen pixels per logical pixel, from the window: the screen's own
     // (Theme.dpr) can be the scale rounded up, 2 for 1.875.
     readonly property real dpr: Window.window?.devicePixelRatio ?? Theme.dpr
 
-    function hp(pixels) {
-        return pixels * unit;
+    // In whole screen pixels, so edges are sharp and borders even.
+    function px(size) {
+        return Theme.snap(size * unit, dpr);
     }
-    function fp(points) {
-        return points * 4 / 3 * unit;
-    }
-
-    // Moves the date, time, user and field together so that, from the top of
-    // the date's letters to the field's bottom edge, they're centred on the
-    // screen. The percentages below are hyprlock's, before this shift.
-    readonly property real contentShift: {
-        const top = height * 0.23 + dateText.baselineOffset + dateInk.tightBoundingRect.y;
-        const bottom = height * 0.75 + field.outlineWidth;
-        return (height - top - bottom) / 2;
-    }
-
-    // "d" is as tall as the date gets, and every weekday has one.
-    TextMetrics {
-        id: dateInk
-        font: dateText.font
-        text: "d"
+    function fontPx(size) {
+        return Math.max(1, Math.round(size * unit));
     }
 
     // Keyboard goes to the field; it's invisible, the dots below show it.
@@ -86,329 +79,405 @@ Item {
         onFading: root.lock.backgroundFading()
     }
 
-    // Date: 42pt, top edge at 23% down.
-    Text {
-        id: dateText
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.23 + root.contentShift
-        text: Qt.formatDate(clock.date, "dddd, MMMM d")
-        color: root.light
-        font.family: "Inter Display"
-        font.weight: Font.ExtraLight
-        font.pixelSize: root.fp(42)
-    }
+    LockCard {
+        id: main
 
-    // Time: 180pt, top edge at 26% down.
-    Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.26 + root.contentShift
-        // Qt's "h" is only 12-hour when "AP" is present, so format with it and drop it.
-        text: Qt.formatTime(clock.date, "h:mm AP").split(" ")[0]
-        color: root.lighter
-        font.family: "Inter Display"
-        font.weight: Font.ExtraLight
-        font.pixelSize: root.fp(180)
-    }
+        readonly property real pad: root.px(32)
+        readonly property real restHeight: root.px(368)
+        readonly property bool showMessage: root.lock.message !== "" && root.lock.password === ""
 
-    // User: 48pt, bottom edge at 32% up.
-    Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.68 - height + root.contentShift
-        text: "\uf2be   " + root.lock.userName
-        color: root.lighter
-        font.family: "Inter Display"
-        font.weight: Font.ExtraLight
-        font.pixelSize: root.fp(48)
-    }
+        surface: root
+        // Centred without the message, which adds to the bottom: nothing
+        // above it moves.
+        x: root.px((root.width / root.unit - 440) / 2)
+        y: root.px((root.height / root.unit - 368) / 2)
+        width: root.px(440)
+        height: restHeight + (showMessage ? root.px(30) : 0)
 
-    // Password field: 460 x 84 on the 2880x1800 screen, the size of the boot
-    // passphrase field (nixos/pkgs/plymouth-theme-minimal; change both), kept
-    // in that shape on any other. Bottom edge at 25% up, not counting the 2px
-    // outline, which fades from $lighter at the top to $light at the bottom.
-    // Placed and sized in whole screen pixels, so the outline is even all
-    // round; an anchor would round to whole logical pixels, which aren't.
-    Item {
-        id: field
-
-        readonly property real outlineWidth: root.hp(2)
-
-        x: Theme.snap((parent.width - width) / 2, root.dpr)
-        y: Theme.snap(parent.height * 0.75 + outlineWidth - height + root.contentShift, root.dpr)
-        width: Theme.snap(root.hp(460), root.dpr)
-        height: Theme.snap(root.hp(84), root.dpr)
-
-        Canvas {
-            id: outline
-
-            // Eases to check_color (rgb(800020) to rgb(D22B2B)) while the
-            // password is being checked, and back. Only once a check has
-            // taken a moment (Lock.showChecking): a right password, answered
-            // at once, would otherwise flash red as if it were wrong.
-            property real checking: root.lock.showChecking ? 1 : 0
-            Behavior on checking {
-                // Accepted: snap back rather than fade from red.
-                enabled: !root.lock.unlocking
-                NumberAnimation {
-                    duration: 200
-                }
-            }
-            onCheckingChanged: requestPaint()
-
-            function mix(a, b, t) {
-                return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1);
-            }
-
-            // A Canvas draws into a whole number of logical pixels, and the
-            // field's size is rarely that: filling the field, its right edge
-            // was cut off. So it's a little bigger than the field.
-            readonly property size fieldSize: Qt.size(field.width, field.height)
-            onFieldSizeChanged: requestPaint()
-            width: Theme.wholeSize(field.width, root.dpr)
-            height: Theme.wholeSize(field.height, root.dpr)
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.reset();
-                const w = field.outlineWidth;
-                const r = (field.height - w) / 2;
-                ctx.beginPath();
-                ctx.roundedRect(w / 2, w / 2, field.width - w, field.height - w, r, r);
-                ctx.fillStyle = Qt.rgba(0, 0, 0, 0.5);
-                ctx.fill();
-                const g = ctx.createLinearGradient(0, 0, 0, field.height);
-                g.addColorStop(0, mix(root.lighter, Qt.color("#d22b2b"), checking));
-                g.addColorStop(1, mix(root.light, Qt.color("#800020"), checking));
-                ctx.lineWidth = w;
-                ctx.strokeStyle = g;
-                ctx.stroke();
-            }
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-            Connections {
-                target: root
-                function onLightChanged() {
-                    outline.requestPaint();
-                }
-                function onLighterChanged() {
-                    outline.requestPaint();
-                }
-                function onDprChanged() {
-                    outline.requestPaint();
-                }
-            }
-        }
-
-        // "Password" with a lock while empty, "Try again" after a wrong one,
-        // nothing while it's being checked.
-        Row {
-            anchors.centerIn: parent
-            visible: root.lock.password === "" && root.lock.authState !== "checking"
-
-            // Inter has no lock; this is the Nerd Font one hyprlock fell back to.
-            Text {
-                visible: root.lock.authState !== "failed"
-                text: "\uf023"
-                color: root.light
-                font.family: "JetBrainsMono Nerd Font Mono"
-                font.pixelSize: root.hp(28)
-            }
-
-            Text {
-                text: root.lock.authState === "failed" ? "Try again" : "    Password"
-                color: root.light
-                font.family: "Inter"
-                font.weight: Font.Light
-                font.pixelSize: root.hp(28)
-            }
-        }
-
-        // One dot per character, 20% of the field's height, half a dot apart.
-        // They stay while the password is checked, as hyprlock's do. Matched
-        // frame by frame to a recording of hyprlock: the newest dot fades in
-        // on Hyprland's default curve (fast, then a long tail) and snaps to
-        // full when the next key comes; the row glides to re-centre on the
-        // same curve.
-        Item {
-            id: dots
-
-            readonly property real dotSize: field.height * 0.2
-            readonly property real step: dotSize * 1.5
-            readonly property int count: root.lock.password.length
-
-            // As many as fit, with the boot prompt's padding at both ends.
-            // Past that the row stays put and scrolls: a new dot pushes the
-            // others left, and the oldest fades out before the outline.
-            readonly property int maxShown: Math.max(1, Math.floor((field.width - field.height * 0.34 * 2 + dotSize * 0.5) / step))
-            // Left edge of a full row.
-            readonly property real fullRowX: (field.width - maxShown * step + dotSize * 0.5) / 2
-
-            // Where the row of `n` dots rests.
-            function restX(n) {
-                const shown = Math.min(n, maxShown);
-                return (field.width - shown * step + dotSize * 0.5) / 2 - (n - shown) * step;
-            }
-
-            // 1 within a full row's place, down to 0 one dot's step outside it.
-            function edgeFade(dotX) {
-                const outside = Math.max(fullRowX - dotX, dotX - fullRowX - (maxShown - 1) * step);
-                return Math.max(0, Math.min(1, 1 - outside / step));
-            }
-
-            // At rest, plus `glideOffset` while the row glides after a key.
-            // Only a key moves it: when this lock screen is new its field has
-            // no width yet, and animating x itself glided the dots in from
-            // the left edge once the width arrived.
-            x: restX(count) + glideOffset
-            anchors.verticalCenter: parent.verticalCenter
-            height: dotSize
-
-            property real glideOffset: 0
-            property int lastCount: 0
-
-            Component.onCompleted: lastCount = count
-            onCountChanged: {
-                // Starts where the row was, then eases to its new place. An
-                // emptied field (a wrong password) starts the next one afresh.
-                if (count === 0) {
-                    glide.stop();
-                    glideOffset = 0;
-                } else if (root.animated) {
-                    glideOffset += restX(lastCount) - restX(count);
-                    glide.restart();
-                }
-                lastCount = count;
-            }
-
+        Behavior on height {
+            enabled: root.animated
             NumberAnimation {
-                id: glide
-                target: dots
-                property: "glideOffset"
-                to: 0
-                duration: 1200
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: [0.05, 0.9, 0.1, 1.05, 1, 1]
+                duration: Theme.animDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        StyledText {
+            x: main.pad
+            y: root.px(32)
+            width: main.width - main.pad * 2
+            height: root.px(28)
+            text: Qt.formatDate(clock.date, "dddd, MMMM d")
+            color: root.colors.primary
+            font.pixelSize: root.fontPx(22)
+            elide: Text.ElideRight
+        }
+
+        StyledText {
+            // The digits' own margin, taken back so they line up with the rest.
+            x: main.pad - root.px(2)
+            y: root.px(64)
+            height: root.px(104)
+            // Qt's "h" is only 12-hour when "AP" is present, so format with it and drop it.
+            text: Config.use24HourClock ? Qt.formatTime(clock.date, "HH:mm") : Qt.formatTime(clock.date, "h:mm AP").split(" ")[0]
+            color: root.colors.text
+            // Inter's cut for large sizes.
+            font.family: Theme.fontFamily === "Inter" ? "Inter Display" : Theme.fontFamily
+            font.weight: Font.Light
+            font.pixelSize: root.fontPx(104)
+            font.letterSpacing: -2 * root.unit
+        }
+
+        ClippingRectangle {
+            id: avatarFrame
+
+            x: main.pad
+            y: root.px(212)
+            width: root.px(48)
+            height: width
+            radius: width / 2
+            color: root.colors.avatar
+            border.width: 1
+            border.color: root.colors.primary
+
+            // As in the control center: AccountsService first, then ~/.face.
+            // The preview's surface always exists and keeps the picture in
+            // Qt's cache, so a new lock surface has it in its first frame.
+            // The size is fixed because the cache goes by it.
+            Image {
+                id: avatar
+
+                property int candidate: 0
+                readonly property var candidates: ["/var/lib/AccountsService/icons/" + Quickshell.env("USER"), Quickshell.env("HOME") + "/.face"]
+
+                anchors.fill: parent
+                asynchronous: !root.lock.showing
+                source: candidate < candidates.length ? "file://" + candidates[candidate] : ""
+                sourceSize.width: 128
+                sourceSize.height: 128
+                fillMode: Image.PreserveAspectCrop
+                mipmap: true
+                onStatusChanged: {
+                    if (status === Image.Error)
+                        candidate++;
+                }
             }
 
-            Repeater {
-                model: dots.count
+            StyledText {
+                anchors.centerIn: parent
+                visible: avatar.status !== Image.Ready
+                text: root.lock.userName.charAt(0)
+                color: root.colors.primary
+                font.pixelSize: root.fontPx(18)
+            }
+        }
 
-                delegate: Rectangle {
-                    required property int index
-                    property real appear: root.animated ? 0 : 1
+        StyledText {
+            anchors.verticalCenter: avatarFrame.verticalCenter
+            x: avatarFrame.x + avatarFrame.width + root.px(16)
+            width: main.width - main.pad - x
+            text: root.lock.userName
+            color: root.colors.text
+            font.pixelSize: root.fontPx(20)
+            elide: Text.ElideRight
+        }
 
-                    x: index * dots.step
-                    width: dots.dotSize
-                    height: width
-                    radius: width / 2
-                    color: root.lighter
-                    opacity: dots.edgeFade(dots.x + x) * (index < dots.count - 1 ? 1 : Math.min(1, appear))
+        // The other panels' field (Widgets/InputField.qml), a size up.
+        Rectangle {
+            id: field
 
-                    NumberAnimation on appear {
-                        running: root.animated
-                        from: 0
-                        to: 1
-                        duration: 1300
+            x: main.pad
+            y: root.px(284)
+            width: main.width - main.pad * 2
+            height: root.px(52)
+            radius: Theme.cornerRadius / 1.5
+            color: root.colors.field
+            border.width: 1
+            border.color: root.colors.primary
+
+            MaterialIcon {
+                id: padlock
+                x: root.px(18)
+                anchors.verticalCenter: parent.verticalCenter
+                name: "lock"
+                size: root.fontPx(22)
+                color: root.colors.variantText
+            }
+
+            // Where the dots go: from the padlock to the arrow.
+            Item {
+                id: entry
+
+                anchors.left: padlock.right
+                anchors.leftMargin: root.px(12)
+                anchors.right: arrow.left
+                anchors.rightMargin: root.px(12)
+                height: parent.height
+
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.lock.password === ""
+                    text: "Password"
+                    color: Theme.withAlpha(root.colors.text, 0.6)
+                    font.pixelSize: root.fontPx(16)
+                }
+
+                // One dot per character, half a dot apart. They stay while the
+                // password is checked. The newest fades in on Hyprland's
+                // default curve, as hyprlock's did (fast, then a long tail),
+                // and snaps to full when the next key comes.
+                Item {
+                    id: dots
+
+                    readonly property real dotSize: root.px(10)
+                    readonly property real step: dotSize * 1.5
+                    readonly property int count: root.lock.password.length
+                    // As many as fit. Past that a new dot pushes the others
+                    // left, and the oldest fades out before the padlock.
+                    readonly property int maxShown: Math.max(1, Math.floor((entry.width + dotSize * 0.5) / step))
+
+                    function restX(n) {
+                        return -Math.max(0, n - maxShown) * step;
+                    }
+
+                    // 1 within the row's place, down to 0 one dot's step outside it.
+                    function edgeFade(dotX) {
+                        const outside = Math.max(-dotX, dotX - (maxShown - 1) * step);
+                        return Math.max(0, Math.min(1, 1 - outside / step));
+                    }
+
+                    // At rest, plus `glideOffset` while the row glides after a
+                    // key. Only a key moves it: when this lock screen is new
+                    // its field has no width yet, and animating x itself would
+                    // glide the dots in once the width arrived.
+                    x: restX(count) + glideOffset
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: dotSize
+
+                    property real glideOffset: 0
+                    property int lastCount: 0
+
+                    Component.onCompleted: lastCount = count
+                    onCountChanged: {
+                        // An emptied field (a wrong password) starts afresh.
+                        if (count === 0) {
+                            glide.stop();
+                            glideOffset = 0;
+                        } else if (root.animated) {
+                            glideOffset += restX(lastCount) - restX(count);
+                            glide.restart();
+                        }
+                        lastCount = count;
+                    }
+
+                    NumberAnimation {
+                        id: glide
+                        target: dots
+                        property: "glideOffset"
+                        to: 0
+                        duration: 1200
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: [0.05, 0.9, 0.1, 1.05, 1, 1]
                     }
+
+                    Repeater {
+                        model: dots.count
+
+                        delegate: Rectangle {
+                            required property int index
+                            property real appear: root.animated ? 0 : 1
+
+                            x: index * dots.step
+                            width: dots.dotSize
+                            height: width
+                            radius: width / 2
+                            color: root.colors.text
+                            opacity: dots.edgeFade(dots.x + x) * (index < dots.count - 1 ? 1 : Math.min(1, appear))
+
+                            NumberAnimation on appear {
+                                running: root.animated
+                                from: 0
+                                to: 1
+                                duration: 1300
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: [0.05, 0.9, 0.1, 1.05, 1, 1]
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Same as Enter. Dimmed while the password is being checked.
+            Rectangle {
+                id: arrow
+
+                anchors.right: parent.right
+                anchors.rightMargin: root.px(8)
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.px(44)
+                height: root.px(36)
+                radius: Theme.cornerRadius / 2
+                color: arrowMouse.containsMouse ? Theme.withAlpha(root.colors.primary, 0.85) : root.colors.primary
+                opacity: root.lock.authState === "checking" ? 0.5 : 1
+
+                Behavior on opacity {
+                    enabled: root.animated
+                    NumberAnimation {
+                        duration: 150
+                    }
+                }
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    name: "arrow_forward"
+                    size: root.fontPx(22)
+                    color: root.colors.onPrimary
+                }
+
+                MouseArea {
+                    id: arrowMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.lock.submit()
+                }
+            }
+
+            TextInput {
+                id: input
+
+                opacity: 0
+                width: 1
+                height: 1
+                focus: true
+                echoMode: TextInput.Password
+                // Nothing to edit while it's being checked: the dots stay put.
+                readOnly: root.lock.authState === "checking"
+                text: root.lock.password
+                onTextEdited: root.lock.password = text
+                onAccepted: root.lock.submit()
+                // Clears the field; closes the preview.
+                Keys.onEscapePressed: {
+                    if (root.lock.previewing)
+                        root.lock.previewing = false;
+                    else
+                        root.lock.password = "";
                 }
             }
         }
 
-        TextInput {
-            id: input
-
-            opacity: 0
-            width: 1
-            height: 1
-            focus: true
-            echoMode: TextInput.Password
-            // Nothing to edit while it's being checked: the dots stay put.
-            readOnly: root.lock.authState === "checking"
-            text: root.lock.password
-            onTextEdited: root.lock.password = text
-            onAccepted: root.lock.submit()
-            // Clears the field; closes the preview.
-            Keys.onEscapePressed: {
-                if (root.lock.previewing)
-                    root.lock.previewing = false;
-                else
-                    root.lock.password = "";
-            }
+        // Goes once typing starts again.
+        StyledText {
+            x: main.pad
+            y: root.px(348)
+            width: main.width - main.pad * 2
+            height: root.px(18)
+            visible: main.showMessage
+            text: root.lock.message
+            color: root.colors.error
+            font.pixelSize: root.fontPx(14)
+            elide: Text.ElideRight
         }
     }
 
-    // Battery: 32pt, left edge 47px in, bottom edge 34px up.
-    Text {
-        x: root.hp(47)
-        y: parent.height - root.hp(34) - height
-        text: root.lock.batteryText
+    // The corner cards. Attached, they reach `overshoot` past the screen's
+    // edges like the flyouts do, so only the free corner is rounded and only
+    // the free sides show a border; their content keeps clear of that strip.
+    readonly property bool attached: Theme.attachPanels
+    readonly property real overshoot: Theme.flyoutOvershoot
+    readonly property real cornerMargin: attached ? -overshoot : px(16 / shrink)
+    readonly property real cornerPad: px(attached ? 8 : 5)
+    readonly property real cornerHeight: px(40) + cornerPad * 2 + overshoot
+
+    LockCard {
+        id: batteryCard
+
+        readonly property real pad: root.px(root.attached ? 24 : 20)
+
+        surface: root
         visible: BatteryInfo.present
-        color: root.light
-        font.family: "Inter Display"
-        font.weight: Font.ExtraLight
-        font.pixelSize: root.fp(32)
+        outlined: Theme.edgePanelBorder
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: root.cornerMargin
+        width: battery.width + pad * 2 + root.overshoot
+        height: root.cornerHeight
+
+        // No spacing: the glyph brings its own.
+        Row {
+            id: battery
+
+            x: root.overshoot + batteryCard.pad
+            y: root.cornerPad
+            height: root.px(40)
+
+            MaterialIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: BatteryInfo.icon
+                size: root.fontPx(22)
+                filled: true
+                color: root.colors.variantText
+            }
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Math.round(BatteryInfo.level) + "%"
+                color: root.colors.variantText
+                font.pixelSize: root.fontPx(16)
+            }
+        }
     }
 
-    // Power icons, JetBrainsMono Nerd Font: right edges 290/210/130/50px in.
-    Repeater {
-        model: [
-            {
-                "glyph": "\uf28c",
-                "size": 52,
-                "right": 290,
-                "bottom": 17,
-                "command": "systemctl suspend"
-            },
-            {
-                "glyph": "\u{f0425}",
-                "size": 48,
-                "right": 210,
-                "bottom": 20,
-                "command": "systemctl poweroff"
-            },
-            {
-                "glyph": "\uead2",
-                "size": 48,
-                "right": 130,
-                "bottom": 20,
-                "command": "systemctl reboot"
-            },
-            {
-                "glyph": "\u{f05b3}",
-                "size": 48,
-                "right": 50,
-                "bottom": 20,
-                "command": "$HOME/scripts/refind_boot-to-windows.sh"
-            }
-        ]
+    LockCard {
+        id: powerCard
 
-        delegate: Text {
-            id: powerIcon
+        surface: root
+        outlined: Theme.edgePanelBorder
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: root.cornerMargin
+        width: powerButtons.width + root.cornerPad * 2 + root.overshoot
+        height: root.cornerHeight
 
-            required property var modelData
+        Row {
+            id: powerButtons
 
-            x: root.width - root.hp(modelData.right) - width
-            y: root.height - root.hp(modelData.bottom) - height
-            text: modelData.glyph
-            // Brightens under the pointer, like the power menu's icons.
-            color: powerMouse.containsMouse ? root.lighter : root.light
-            font.family: "JetBrainsMono Nerd Font Mono"
-            font.pixelSize: root.fp(modelData.size)
+            x: root.cornerPad
+            y: root.cornerPad
+            spacing: root.px(8)
 
-            Behavior on color {
-                ColorAnimation {
-                    duration: 150
+            Repeater {
+                model: [
+                    {
+                        "icon": "bedtime",
+                        "command": "systemctl suspend"
+                    },
+                    {
+                        "icon": "power_settings_new",
+                        "command": "systemctl poweroff"
+                    },
+                    {
+                        "icon": "restart_alt",
+                        "command": "systemctl reboot"
+                    },
+                    {
+                        // Restart into Windows.
+                        "icon": "window",
+                        "command": "$HOME/scripts/refind_boot-to-windows.sh"
+                    }
+                ]
+
+                delegate: IconButton {
+                    required property var modelData
+
+                    implicitHeight: root.px(40)
+                    radius: Theme.cornerRadius / 1.5
+                    icon: modelData.icon
+                    iconSize: root.fontPx(24)
+                    contentColor: root.colors.text
+                    hoverColor: root.colors.hover
+                    onClicked: Quickshell.execDetached(["sh", "-c", modelData.command])
                 }
-            }
-
-            MouseArea {
-                id: powerMouse
-                // A little larger than the glyph, so it's easy to hit.
-                anchors.fill: parent
-                anchors.margins: -root.hp(8)
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Quickshell.execDetached(["sh", "-c", powerIcon.modelData.command])
             }
         }
     }

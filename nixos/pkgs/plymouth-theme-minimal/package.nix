@@ -32,11 +32,11 @@
   # against a real boot, not a mockup.
 , uiScale ? 1.0
 
-  # The field matches the Quickshell lock screen's password field
-  # (.quickshell/Lock/LockSurface.qml): 460 x 84 pixels of taylorpc's
+  # The field has the size the Quickshell lock screen's password field had
+  # until 2026-12, when that was restyled: 460 x 84 pixels of taylorpc's
   # 2880x1800 panel, so half that on its 1440x900 framebuffer. Other hosts
   # get the same shape through uiScale. borderWidth is kept at 2 (4 panel
-  # pixels on taylorpc), thicker than the lock screen's 2px outline on purpose.
+  # pixels on taylorpc), thicker than the lock screen's outline on purpose.
 , fieldWidth ? 230
 , fieldHeight ? 42
   # Half the field height renders as a full pill. Written as a ratio so it

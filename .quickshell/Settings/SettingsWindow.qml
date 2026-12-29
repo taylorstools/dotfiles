@@ -965,7 +965,7 @@ Scope {
 
                                         SettingRow {
                                             label: "Attach flyouts to the taskbar"
-                                            description: "The control center, calendar and notepad sit against the taskbar and screen edge, like Windows 10. Off, they float with a gap."
+                                            description: "The control center, calendar and notepad sit against the taskbar and screen edge, like Windows 10, and so do the lock screen's corner cards. Off, they float with a gap."
                                             Toggle {
                                                 checked: Settings.attachPanels
                                                 onToggled: Settings.attachPanels = !Settings.attachPanels
@@ -974,7 +974,7 @@ Scope {
 
                                         SettingRow {
                                             label: "Flyout corner radius"
-                                            description: "The control center and calendar, attached or floating. Attached, only the corner away from the taskbar and screen edge is rounded; the notepad stays square."
+                                            description: "The control center, calendar and lock screen, attached or floating. Attached, only the corner away from the taskbar and screen edge is rounded; the notepad stays square."
                                             StyledSlider {
                                                 wheelChanges: false
                                                 Layout.preferredWidth: 200
@@ -1271,7 +1271,7 @@ Scope {
 
                                         SettingRow {
                                             label: "Border on attached flyouts and notepad"
-                                            description: "When flyouts are attached to the taskbar, give the control center, calendar and notepad this border too. Floating, they always have it."
+                                            description: "When flyouts are attached to the taskbar, give the control center, calendar, notepad and the lock screen's corner cards this border too. Floating, they always have it."
                                             opacity: Settings.attachPanels ? 1 : 0.5
                                             Toggle {
                                                 checked: Settings.attachedPanelBorder

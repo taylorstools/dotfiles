@@ -42,7 +42,14 @@ ClippingRectangle {
     property color tint: Theme.popupBackground
     readonly property color panelColor: active ? "transparent" : tint
 
-    readonly property bool active: Settings.blur && Settings.blurXray && Wallpaper.path !== ""
+    // The lock screen sets these: it keeps the old wallpaper and colour under
+    // the new ones while they fade over, and its first frame can't wait for
+    // the picture to load.
+    property string path: Wallpaper.path
+    property color base: Theme.acrylicBase
+    property alias asynchronous: picture.asynchronous
+
+    readonly property bool active: Settings.blur && Settings.blurXray && path !== ""
     readonly property bool acrylic: active && Settings.acrylic
 
     readonly property real screenWidth: window.screen?.width ?? window.width
@@ -74,7 +81,7 @@ ClippingRectangle {
     visible: active
     radius: panel.radius ?? 0
     // Until the picture has loaded.
-    color: acrylic ? Theme.acrylicBase : Theme.surface
+    color: acrylic ? base : Theme.surface
 
     // How much smaller than the screen the picture is blurred. A light blur
     // needs the detail that a quarter of the size loses.
@@ -105,7 +112,7 @@ ClippingRectangle {
             asynchronous: true
             // Keeps the old wallpaper up while the picker's new one loads.
             retainWhileLoading: true
-            source: root.active ? "file://" + Wallpaper.path : ""
+            source: root.active ? "file://" + root.path : ""
 
             // A picture has loaded (an old one stays up while the next loads).
             property bool shown: status === Image.Ready
@@ -181,7 +188,7 @@ ClippingRectangle {
                         readonly property real luminosity: Settings.acrylicLuminosity
                         readonly property real tint: Settings.acrylicTint
                         readonly property real grain: Settings.acrylicGrain
-                        readonly property color base: Theme.acrylicBase
+                        readonly property color base: root.base
                         readonly property real fill: Settings.acrylicOpacity
                         fragmentShader: Qt.resolvedUrl("../Shaders/panel-acrylic.frag.qsb")
                     }
