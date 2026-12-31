@@ -1,4 +1,4 @@
-{{ if eq .chezmoi.hostname "taylorpc" -}}
+{{ if has .chezmoi.hostname (list "taylorpc" "taylorzbook") -}}
 # Colours from the wallpaper, written by the shell (Theming/generate.sh)
 include shell-tabs.conf
 include shell-theme.conf
@@ -16,7 +16,7 @@ bold_italic_font auto
 
 # Window Configuration
 window_padding_width 12
-{{ if eq .chezmoi.hostname "taylorpc" -}}
+{{ if has .chezmoi.hostname (list "taylorpc" "taylorzbook") -}}
 hide_window_decorations yes
 {{ else -}}
 hide_window_decorations no

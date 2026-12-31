@@ -37,9 +37,9 @@ if [ ! -d "$INSTALLER_DIR" ]; then
   gum confirm "Continue anyway?" || exit 1
 fi
 
-# rEFInd prompt (laptop only)
+# rEFInd prompt (laptops only)
 REFIND_ANSWER="n"
-if [[ "$HOST" == "taylorpc" ]]; then
+if [[ "$HOST" == "taylorpc" || "$HOST" == "taylorzbook" ]]; then
   gum confirm "Configure rEFInd?" && REFIND_ANSWER="y" || REFIND_ANSWER="n"
 fi
 

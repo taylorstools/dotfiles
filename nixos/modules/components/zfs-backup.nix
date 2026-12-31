@@ -95,7 +95,7 @@ in
           not its parents, so on Tower, once:
 
             zfs create disk1/pcbackups
-            for h in taylorpc bedroompc livingroompc; do
+            for h in taylorpc taylorzbook bedroompc livingroompc; do
               zfs create disk1/pcbackups/$h
             done
 

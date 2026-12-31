@@ -10,7 +10,7 @@ Boot into a minimal NixOS ISO, connect to Wi-Fi with `nmtui` if needed, then run
 nix run github:taylorstools/dotfiles?dir=nixos#install --extra-experimental-features "nix-command flakes"
 ```
 
-This will ask you to select a drive for your NixOS system to be installed to. If `taylorpc` is selected as the host, the script will ask you if you plan on dual-booting on the drive. If you say yes, it will then prompt you either for the size of the Linux partition you want to create, so you can install Windows to the unallocated space later, or ask if you want to install NixOS to existing unallocated space on the drive. If the former, it wipes the drive and creates the Linux partition to be the size you specified. If the latter, it installs NixOS to the unallocated space without deleting any other partitions. And if you selected either of the HTPCs, the entire drive is wiped and used for NixOS. Before making any changes to the drive, the installation script also gives you a chance to review `disko.nix`, so you can make any adjustments as needed.
+This will ask you to select a drive for your NixOS system to be installed to. If `taylorpc` or `taylorzbook` is selected as the host, the script will ask you if you plan on dual-booting on the drive. If you say yes, it will then prompt you either for the size of the Linux partition you want to create, so you can install Windows to the unallocated space later, or ask if you want to install NixOS to existing unallocated space on the drive. If the former, it wipes the drive and creates the Linux partition to be the size you specified. If the latter, it installs NixOS to the unallocated space without deleting any other partitions. And if you selected either of the HTPCs, the entire drive is wiped and used for NixOS. Before making any changes to the drive, the installation script also gives you a chance to review `disko.nix`, so you can make any adjustments as needed.
 
 Once the installation finishes, boot into the new system and log in with the credentials you set previously. Connect to Wi-Fi again with `nmtui` if needed, then run the post-install script:
 
@@ -83,9 +83,9 @@ Every host encrypts its root with LUKS2. How you get past that at boot differs b
 | Host | Unlock | Why |
 | --- | --- | --- |
 | `livingroompc`, `bedroompc` | Clevis: Tang + TPM2 (PCR 0+7) | HTPCs across the room, no LUKS prompt. Tang means the disk only opens on the home network, the TPM half that it only opens inside this machine's signed boot |
-| `taylorpc` | Passphrase at a Plymouth prompt | Laptop that leaves the house, so the disk should not open itself |
+| `taylorpc`, `taylorzbook` | Passphrase at a Plymouth prompt | Laptops that leave the house, so the disk should not open itself |
 
-A fresh install always starts on the passphrase: `install.sh` formats the volume with a passphrase keyslot and nothing else. On the laptop that is the final state and there is nothing more to do. The Plymouth graphical passphrase prompt is the fallback on the HTPCs whenever Clevis cannot unlock.
+A fresh install always starts on the passphrase: `install.sh` formats the volume with a passphrase keyslot and nothing else. On the laptops that is the final state and there is nothing more to do. The Plymouth graphical passphrase prompt is the fallback on the HTPCs whenever Clevis cannot unlock.
 
 ### Network-bound unlock (HTPCs)
 
@@ -122,9 +122,9 @@ To check a host at any time without changing anything:
 
 After a restore, the keyring, wallet and Sunshine steps below should already be done. Check them rather than redoing them.
 
-### Login keyring (taylorpc)
+### Login keyring (laptops)
 
-`taylorpc` is setup so that the LUKS passphrase is treated like the login password for the computer on cold boots/reboots. When the passphrase is entered, the system boots to the desktop without another lockscreen to authenticate against. Because of this, there is no lock screen to unlock a keyring. As a result, the login and default keyring on `taylorpc` should be blank (on a new PC, opening an app like Google Chrome or Bitwarden should prompt to create the keyring password for the first time). If one is accidentally set, it can be deleted like so:
+`taylorpc` and `taylorzbook` are setup so that the LUKS passphrase is treated like the login password for the computer on cold boots/reboots. When the passphrase is entered, the system boots to the desktop without another lockscreen to authenticate against. Because of this, there is no lock screen to unlock a keyring. As a result, the login and default keyring on the laptops should be blank (on a new PC, opening an app like Google Chrome or Bitwarden should prompt to create the keyring password for the first time). If one is accidentally set, it can be deleted like so:
 
 ```sh
 rm -f ~/.local/share/keyrings/login.keyring ~/.local/share/keyrings/user.keystore
@@ -134,7 +134,7 @@ Alternatively, the login keyring can be removed with a tool like seahorse.
 
 ### KWallet (HTPCs)
 
-On the HTPCs, pretty much the same problem as `taylorpc` exists. The HTPCs automatically login to KDE Plasma with SDDM, so the wallet password must also be created as empty.
+On the HTPCs, pretty much the same problem as on the laptops exists. The HTPCs automatically login to KDE Plasma with SDDM, so the wallet password must also be created as empty.
 
 ### Sunshine (all hosts)
 
@@ -148,7 +148,7 @@ systemctl --user status sunshine
 
 Open <https://localhost:47990>, accept the self-signed certificate warning, and set the web UI username and password on the first-run screen.
 
-Then pair each client: add the host in Moonlight, and enter the PIN it shows on the web UI's PIN tab. Pairing is per client and per install, so every one has to be redone, including the laptop's own `moonlight-qt` against each HTPC, which is the direction that is easy to forget.
+Then pair each client: add the host in Moonlight, and enter the PIN it shows on the web UI's PIN tab. Pairing is per client and per install, so every one has to be redone, including the laptops' own `moonlight-qt` against each HTPC, which is the direction that is easy to forget.
 
 ## Per-host configuration files
 

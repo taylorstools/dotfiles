@@ -14,7 +14,7 @@ refind{,/**}
 .local/share/klipper{,/**}
 .local/share/kactivitymanagerd{,/**}
 
-# Files to ignore on the niri laptop
+# Files to ignore on the niri laptops
 {{- if not (has .chezmoi.hostname (list "bedroompc" "livingroompc")) }}
   .config/antimicrox{,/**}
   .config/autostart{,/**}
@@ -87,7 +87,7 @@ refind{,/**}
 {{- end }}
 
 # Files to ignore on htpcs
-{{- if ne .chezmoi.hostname "taylorpc" }}
+{{- if not (has .chezmoi.hostname (list "taylorpc" "taylorzbook")) }}
   .config/ghostty{,/**}
   .config/gtk-3.0{,/**}
   .config/gtk-4.0{,/**}
