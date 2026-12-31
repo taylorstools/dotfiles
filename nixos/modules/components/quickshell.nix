@@ -67,8 +67,13 @@ in
     # also carries the light and presence sensors on a HID interface, and
     # those should keep working with the camera off. wheel is Taylor's own
     # group here; using it avoids a new group and a re-login.
+    #
+    # The mic mute key's light (Services/Audio.qml) likewise needs its LED's
+    # `trigger` and `brightness`. The ZBook's kernel ties it to the analog mic,
+    # not the built-in digital ones, so it was always lit.
     services.udev.extraRules = ''
       ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTR{bInterfaceClass}=="0e", RUN+="${pkgs.coreutils}/bin/chgrp wheel /sys%p/authorized", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys%p/authorized"
+      ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*::micmute", RUN+="${pkgs.coreutils}/bin/chgrp wheel /sys%p/trigger /sys%p/brightness", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys%p/trigger /sys%p/brightness"
     '';
     systemd.tmpfiles.rules = [
       "z /sys/bus/usb/drivers_probe 0220 root wheel -"
