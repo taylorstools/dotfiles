@@ -120,6 +120,14 @@ To check a host at any time without changing anything:
 "$HOME/scripts/reconnect-backup.sh" --check
 ```
 
+To take the saved logins in step 1 from another host's backup instead, for example on a new laptop:
+
+```sh
+"$HOME/scripts/reconnect-backup.sh" --from taylorpc
+```
+
+It only reads that backup, and still needs this host's key added in Unraid. It asks whether this machine replaces the other one: if both stay in use, Sunshine's pairings are left out, because Moonlight would take the two for one PC. This host's own backup is separate, so run the script without `--from` as well.
+
 After a restore, the keyring, wallet and Sunshine steps below should already be done. Check them rather than redoing them.
 
 ### Login keyring (laptops)
