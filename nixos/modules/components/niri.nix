@@ -41,24 +41,6 @@ in
     config.common.default = "gtk";
   };
 
-  nixpkgs.overlays = [
-    (final: prev: {
-      # Nautilus is GNOME's file dialog. It crashes, and no dialog shows, when
-      # the app gives an X11 parent window, which VLC (Qt 5) does even on
-      # Wayland: it then uses Mutter's X11 protocol without checking that the
-      # compositor has it, and niri doesn't. Builds from source, about half a
-      # minute. Only a warning if the line is gone, so an upgrade still goes
-      # through; drop this once `vlc`, Ctrl+O works without it.
-      nautilus = prev.nautilus.overrideAttrs (old: {
-        postPatch = (old.postPatch or "") + ''
-          substituteInPlace subprojects/libgxdp/src/gxdp-wayland.c --replace-warn \
-            "  mutter_x11_interop_set_x11_parent (x11_interop, wl_surface, parent_xid);" \
-            "  if (x11_interop) mutter_x11_interop_set_x11_parent (x11_interop, wl_surface, parent_xid);"
-        '';
-      });
-    })
-  ];
-
   # The lid-close bind in dot_config/niri/custom/misc.kdl locks the session and
   # then runs `sleep 1; systemctl suspend` itself. logind's own default,
   # HandleLidSwitch=suspend, acts on the same lid event and gets there first:

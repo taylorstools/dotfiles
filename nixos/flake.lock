@@ -377,11 +377,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798626832,
-        "narHash": "sha256-jeYZeca/izEVDo3DtObZsA+i2kcbby4ztS8+Zn08Mwk=",
+        "lastModified": 1798548136,
+        "narHash": "sha256-rVfsJpxx2KXPBwebjHbEMC2QsI6sw9iN55TjzcQAzPM=",
         "owner": "y0sif",
         "repo": "whisrs",
-        "rev": "b15e7fdc20d0aa9c79630c25f1775df579af5b94",
+        "rev": "db889601625c7f0cb01e5ae201d7d642009ee122",
         "type": "github"
       },
       "original": {

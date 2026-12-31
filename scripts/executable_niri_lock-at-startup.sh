@@ -50,4 +50,6 @@ fi
 mkdir -p "$(dirname "$FAILURESTAMP")"
 echo "$NOW" > "$FAILURESTAMP"
 echo "locking failed ($STATUS); quitting niri so greetd starts a fresh session"
-niri msg action quit --skip-confirmation
+# Not `niri msg action quit`: niri ignores that while locked, which it can
+# already be if the lock screen died halfway.
+systemctl --user stop --no-block niri.service

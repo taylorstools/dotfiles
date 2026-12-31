@@ -150,6 +150,7 @@
           name = "postinstall";
           runtimeInputs = with pkgs; [
             chezmoi git gum python3 unzip
+            (callPackage ./pkgs/flake-update/package.nix { })
           ];
           text = builtins.readFile ./postinstall.sh;
         }}/bin/postinstall";

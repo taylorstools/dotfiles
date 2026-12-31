@@ -75,50 +75,21 @@ Scope {
             Niri.action("CloseOverview");
     }
 
-    // A key that reached the overview's window below.
+    // A key that reached the overview's window below. False if it isn't one to
+    // open the launcher with.
     function overviewKey(event) {
         const text = event.text;
         const shortcut = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier);
 
-        if (!shortcut && text >= " " && text !== "\x7f") {
-            // The launcher takes the keyboard a moment after it opens, so a
-            // fast typist's next keys still land here.
-            if (shown)
-                searchInput.insert(searchInput.cursorPosition, text);
-            else if (text !== " ")
-                show(text);
-            event.accepted = true;
-            return;
-        }
-        if (shown || shortcut || (event.modifiers & Qt.ShiftModifier))
-            return;
-
-        // niri only handles these itself while the overview has the keyboard,
-        // so they're passed on as the same actions (hardcoded_overview_bind).
-        // Esc and Enter don't repeat there either: holding Esc to leave the
-        // launcher shouldn't close the overview as well.
-        switch (event.key) {
-        case Qt.Key_Escape:
-        case Qt.Key_Return:
-            if (!event.isAutoRepeat)
-                Niri.action("CloseOverview");
-            break;
-        case Qt.Key_Left:
-            Niri.action("FocusColumnLeft");
-            break;
-        case Qt.Key_Right:
-            Niri.action("FocusColumnRight");
-            break;
-        case Qt.Key_Up:
-            Niri.action("FocusWindowOrWorkspaceUp");
-            break;
-        case Qt.Key_Down:
-            Niri.action("FocusWindowOrWorkspaceDown");
-            break;
-        default:
-            return;
-        }
-        event.accepted = true;
+        if (shortcut || text < " " || text === "\x7f")
+            return shown;
+        // The launcher takes the keyboard a moment after it opens, so a fast
+        // typist's next keys still land here.
+        if (shown)
+            searchInput.insert(searchInput.cursorPosition, text);
+        else if (text !== " ")
+            show(text);
+        return shown;
     }
 
     Connections {
@@ -129,14 +100,12 @@ Scope {
         }
     }
 
-    // niri's overview drops keys it has no use for, so while it's open this
-    // invisible window holds the keyboard and passes them to overviewKey. One
-    // per screen, as niri only gives focus to the active output's surfaces.
-    // On the Top layer because niri prefers the Overlay layer, so every
-    // Overlay panel (this launcher too) takes the keyboard from it by itself.
-    // The flyouts and the notepad are on Top as well, where niri picks the
-    // surface mapped first, so this one has to let go for them. Stays mapped to catch the
-    // first key straight after the overview opens.
+    // Typing in niri's overview: the overview keeps the keyboard (and its own
+    // keys) until something is typed, then niri focuses this invisible window
+    // and sends it that key (focus-on-type-in-overview in rules.kdl). One per
+    // screen, as niri looks on the active output. niri only leaves again when
+    // the window stops asking for the keyboard, so it does once the launcher
+    // has it, and for a moment after a key that doesn't open the launcher.
     Variants {
         model: Quickshell.screens
 
@@ -156,11 +125,33 @@ Scope {
 
             WlrLayershell.namespace: "qstest:overview-keys"
             WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.keyboardFocus: Niri.overviewOpen && !Popouts.flyoutOpen && !Popouts.notepadOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+            readonly property bool ready: Niri.overviewOpen && !searchInput.activeFocus && !letGo.running
+            // Qt only gives a window's items the focus a moment after niri
+            // does, and drops keys until then: the first letter typed. So
+            // they get it in advance.
+            onReadyChanged: {
+                if (ready) {
+                    keyCatcher.Window.contentItem.forceActiveFocus();
+                    keyCatcher.forceActiveFocus();
+                }
+            }
+
+            // Long enough for niri to see both changes, not just the last.
+            Timer {
+                id: letGo
+                interval: 50
+            }
 
             Item {
+                id: keyCatcher
                 focus: true
-                Keys.onPressed: event => root.overviewKey(event)
+                Keys.onPressed: event => {
+                    event.accepted = true;
+                    if (!root.overviewKey(event))
+                        letGo.restart();
+                }
             }
         }
     }

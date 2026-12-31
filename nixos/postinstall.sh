@@ -110,15 +110,18 @@ for f in "${SYNC_FILES[@]}"; do
   git -C "$DOTFILES_DIR" add -f "nixos/hosts/$HOST/$f"
 done
 
-# Update flake
+# Update flake. flake-update (nixos/pkgs/flake-update) is what the update alias
+# uses: it keeps release-pinned inputs on their newest tag, where a plain
+# `nix flake update` would move them to their branch head. NIX_CONFIG because
+# it runs nix itself, and flakes may not be enabled on a fresh install.
 gum style \
   --border double --border-foreground 39 \
   --padding "1 4" --margin "1 0" \
   --bold "Flake Update & Rebuild"
 
 gum log --level info "Updating Nix flake..."
-nix --extra-experimental-features "nix-command flakes" \
-  flake update --flake "$DOTFILES_DIR/nixos"
+NIX_CONFIG="extra-experimental-features = nix-command flakes" \
+  flake-update "$DOTFILES_DIR/nixos"
 
 # Apply system configuration
 echo

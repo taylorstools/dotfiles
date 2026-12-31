@@ -19,9 +19,12 @@ MARKER="${LOCK_GUARD_MARKER:-$XDG_RUNTIME_DIR/qstest-locked.${WAYLAND_DISPLAY:-w
 
 PID=$(systemctl --user show -p MainPID --value "$UNIT")
 
+# Through systemd, because since 26.12 niri ignores `niri msg action quit`
+# while the session is locked, and still reports success. --no-block: this unit
+# is stopped along with the session.
 quit() {
     echo "$1; ending the session"
-    niri msg action quit --skip-confirmation
+    systemctl --user stop --no-block niri.service
     exit 0
 }
 

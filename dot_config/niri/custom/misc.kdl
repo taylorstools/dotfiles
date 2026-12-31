@@ -29,6 +29,9 @@ gestures {
 
 output "eDP-1" {
     scale 1.875
+    // Always on. If the brightness flickers, add on-demand=true: VRR then only
+    // runs while a window is fullscreen (the rule in rules.kdl).
+    variable-refresh-rate
 }
 
 recent-windows {

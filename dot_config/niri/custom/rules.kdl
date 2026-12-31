@@ -13,6 +13,17 @@ layer-rule {
     place-within-backdrop true
 }
 
+// Typing in the overview goes to the shell, which opens the launcher with it
+// (.quickshell/Launcher/Launcher.qml).
+layer-rule {
+    match namespace="^qstest:overview-keys$"
+    focus-on-type-in-overview true
+}
+
+// Only matters while the output's VRR is on-demand (misc.kdl).
+window-rule {
+    variable-refresh-rate "fullscreen-only"
+}
 
 window-rule {
     match title="Runner"

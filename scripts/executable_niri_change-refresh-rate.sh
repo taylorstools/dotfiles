@@ -1,83 +1,42 @@
 #!/usr/bin/env bash
 
+# Switches the laptop screen to its next refresh rate at full resolution.
+
 set -euo pipefail
 
 OUTPUT="eDP-1"
 
-# Get all available WxH@Hz modes
-mapfile -t ALL_MODES < <(
-    niri msg outputs | awk -v out="$OUTPUT" '
-    $0 ~ "Output .*\\(" out "\\)" { in_output=1 }
-    in_output && $0 ~ "Available modes:" { in_modes=1; next }
-    in_modes && /^[[:space:]]+[0-9]/ {
-        gsub(/^[[:space:]]+/, "", $0)
-        split($0, a, " ")
-        print a[1]
-    }
-    in_output && NF==0 { in_output=0; in_modes=0 }
-    '
-)
-
-if [[ ${#ALL_MODES[@]} -eq 0 ]]; then
-    qs ipc call toast error "No modes found for $OUTPUT"
-    exit 1
-fi
-
-# Determine maximum resolution (by pixel count)
-MAX_RESOLUTION=$(
-    printf '%s\n' "${ALL_MODES[@]}" |
-    awk -F'[@x]' '
-    {
-        pixels = $1 * $2
-        if (pixels > max) {
-            max = pixels
-            res = $1 "x" $2
-        }
-    }
-    END { print res }
-    '
-)
-
-# Keep only modes matching max resolution
-MODES=()
-for mode in "${ALL_MODES[@]}"; do
-    [[ "${mode%@*}" == "$MAX_RESOLUTION" ]] && MODES+=("$mode")
-done
-
-if [[ ${#MODES[@]} -lt 2 ]]; then
-    qs ipc call toast warn "Only one refresh rate available for $MAX_RESOLUTION"
-    exit 0
-fi
-
-# Get the currently active mode
-CURRENT_MODE=$(niri msg outputs | awk -v out="$OUTPUT" '
-$0 ~ "Output .*\\(" out "\\)" { in_output=1 }
-in_output && $0 ~ "Current mode:" {
-    gsub(/.*Current mode: /, "", $0)
-    split($0, a, " ")
-    print a[1] "@" a[3]
-}
+# The full-resolution refresh rates, highest first, starting after the current
+# one. Rates are compared rounded: a panel can list 120.001 and 120.000 Hz as
+# separate modes, which would be a step that changes nothing.
+NEXT=$(niri msg --json outputs | jq -r --arg out "$OUTPUT" '
+    def hz: .refresh_rate / 1000 | round;
+    .[$out] // empty
+    | (.modes[.current_mode // 0]) as $current
+    | (.modes | max_by(.width * .height)) as $max
+    | [.modes[] | select(.width == $max.width and .height == $max.height)]
+    | unique_by(hz) | reverse
+    | if length < 2 then "single"
+      else
+        ((map(hz) | index($current | hz)) // -1) as $i
+        | .[($i + 1) % length]
+        | "\(.width)x\(.height)@\(.refresh_rate / 1000) \(hz)"
+      end
 ')
 
-# Find next refresh rate (wrap around)
-NEXT_MODE=""
-for i in "${!MODES[@]}"; do
-    if [[ "${MODES[$i]}" == "$CURRENT_MODE" ]]; then
-        NEXT_INDEX=$(( (i + 1) % ${#MODES[@]} ))
-        NEXT_MODE="${MODES[$NEXT_INDEX]}"
-        break
-    fi
-done
+case "$NEXT" in
+    "")
+        qs ipc call toast error "No modes found for $OUTPUT"
+        exit 1
+        ;;
+    single)
+        qs ipc call toast warn "Only one refresh rate available"
+        exit 0
+        ;;
+esac
 
-if [[ -z "$NEXT_MODE" ]]; then
-    qs ipc call toast error "Current mode not found among max-resolution modes"
-    exit 1
-fi
-
-NEXT_REFRESHRATE="$(awk "BEGIN { printf \"%d\", (${NEXT_MODE##*@}) + 0.5 }")Hz"
-
-# Set the refresh rate
-niri msg output $OUTPUT mode $NEXT_MODE
+read -r MODE HZ <<<"$NEXT"
+niri msg output "$OUTPUT" mode "$MODE"
 
 sleep 1
-qs ipc call toast info "Refresh rate set to $NEXT_REFRESHRATE"
+qs ipc call toast info "Refresh rate set to ${HZ}Hz"

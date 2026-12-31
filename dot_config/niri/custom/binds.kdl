@@ -21,6 +21,7 @@ binds {
 
     // Niri related
     Mod+Q       { close-window; }
+    Alt+F4      { close-window; }
     Mod+Up      { spawn "sh" "-c" "niri msg action reset-window-height; niri msg action maximize-window-to-edges"; }
     Mod+Return  { spawn "sh" "-c" "niri msg action reset-window-height; niri msg action maximize-window-to-edges"; }
     Mod+F       { spawn "sh" "-c" "$HOME/scripts/niri_toggle-floating.sh"; }
@@ -32,6 +33,9 @@ binds {
     Mod+Shift+Right { move-column-right; }
     Mod+Shift+Up    { move-window-to-workspace-up; }
     Mod+Shift+Down  { move-window-to-workspace-down; }
+    // Onto a new workspace of its own, right above or below this one
+    Mod+Ctrl+Shift+Up   { move-window-to-new-workspace-above; }
+    Mod+Ctrl+Shift+Down { move-window-to-new-workspace-below; }
 
     // Resize window height
     //Mod+Shift+Up    { set-window-height "50%"; }
