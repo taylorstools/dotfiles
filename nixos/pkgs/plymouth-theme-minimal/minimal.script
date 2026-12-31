@@ -33,8 +33,6 @@ lock.image = Image("lock.png");
 lock.error = Image("lock-error.png");
 bullet.image = Image("bullet.png");
 
-pad = field.image.GetHeight() * 0.34;   # inner padding at both ends
-
 # Vertical layout. Everything -- field, padlock, dots, spinner -- is placed
 # relative to one "slot" the height of the field, so the spinner (shorter)
 # sits where the field's centre was and nothing else moves when one replaces
@@ -67,24 +65,18 @@ field.sprite.SetZ(5);
 field.sprite.SetOpacity(0);
 
 lock.sprite = Sprite(lock.image);
-lock.sprite.SetX(field.x + field.image.GetWidth() - pad - lock.image.GetWidth());
+lock.sprite.SetX(field.x + field.image.GetWidth() - @FIELD_PAD@ - lock.image.GetWidth());
 lock.sprite.SetY(slot.cy - lock.image.GetHeight() / 2);
 lock.sprite.SetZ(10);
 lock.sprite.SetOpacity(0);
 
-bullet.spacing = bullet.image.GetWidth() * @BULLET_SPACING@;
-bullet.x = field.x + pad;
-bullet.y = slot.cy - bullet.image.GetHeight() / 2;
-
-# Room for dots is the field minus: left padding, a gap before the padlock,
-# the padlock itself, and its right padding.
-bullet.room = field.image.GetWidth() - pad * 3 - lock.image.GetWidth();
-bullet.max = (bullet.room + (bullet.spacing - bullet.image.GetWidth())) / bullet.spacing;
-
+# Each image is as tall as the field and one step wide, its dot in the middle.
+# bullet.max stops them short of the padlock; past it the row stays full.
+bullet.max = @BULLET_MAX@;
 for (i = 0; i < bullet.max; i++) {
   bullets[i] = Sprite(bullet.image);
-  bullets[i].SetX(bullet.x + i * bullet.spacing);
-  bullets[i].SetY(bullet.y);
+  bullets[i].SetX(field.x + @BULLET_LEFT@ + i * bullet.image.GetWidth());
+  bullets[i].SetY(field.y);
   bullets[i].SetZ(10);
   bullets[i].SetOpacity(0);
 }

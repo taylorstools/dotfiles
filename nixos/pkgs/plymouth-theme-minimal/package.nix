@@ -32,30 +32,34 @@
   # against a real boot, not a mockup.
 , uiScale ? 1.0
 
-  # The field has the size the Quickshell lock screen's password field had
-  # until 2026-12, when that was restyled: 460 x 84 pixels of taylorpc's
-  # 2880x1800 panel, so half that on its 1440x900 framebuffer. Other hosts
-  # get the same shape through uiScale. borderWidth is kept at 2 (4 panel
-  # pixels on taylorpc), thicker than the lock screen's outline on purpose.
-, fieldWidth ? 230
-, fieldHeight ? 42
+  # The field and its dots have the size and spacing of the Quickshell lock
+  # screen's (Lock/LockSurface.qml). Those are written for 1536 units across
+  # the screen and drawn at its "Lock screen size" setting (85% when this was
+  # matched); this framebuffer is 1440 across, so each number is the lock's
+  # times 0.85 * 1440 / 1536 = 0.797, rounded where it has to be a whole
+  # pixel. Other hosts get the same shape through uiScale. The solid border
+  # and the padlock are this theme's own, on purpose.
+, fieldWidth ? 240
+, fieldHeight ? 38
   # Half the field height renders as a full pill. Written as a ratio so it
   # stays a pill if fieldHeight changes; SVG clamps rx to half the (inset)
   # height anyway, so anything larger looks identical.
-, cornerRadius ? fieldHeight / 2
+, cornerRadius ? fieldHeight / 2.0
 , borderWidth ? 2
-, bulletSize ? 12
-  # Centre-to-centre dot spacing as a multiple of dot size. Lower it and the
-  # dots read bolder without growing; raise it and they read as a thin trail.
-, bulletSpacing ? 1.5
+  # Space between the field's edge and the dots, the dots and the padlock, and
+  # the padlock and the other edge.
+, fieldPad ? 16
+, bulletSize ? 7.2
+  # From one dot's centre to the next.
+, bulletStep ? 13
   # Padlock height; width follows from the glyph's aspect. It sits inside the
   # field, so keep it comfortably under fieldHeight.
-, lockHeight ? 22
+, lockHeight ? 20
   # The padlock's ink is bottom-heavy -- the solid body outweighs the thin
   # shackle, putting its centre of mass 10.1% of the glyph height below the
   # geometric centre. Centred by geometry it reads as sitting low, but
-  # correcting by the full 0.101 overshoots into a visible 6px/10px gap, so
-  # this is half of it: 7px above, 9px below. Rather than
+  # correcting by the full 0.101 overshoots visibly, so this is half of it:
+  # 8px above, 10px below. Rather than
   # offset it in the script, the glyph is rendered into a viewBox padded at the
   # bottom, so the bitmap's geometric centre already is the optical centre and
   # plain centring does the right thing. Set to 0 for true geometric centring.
@@ -220,11 +224,20 @@ let
   lockSvg = mkLockSvg "lock.svg" foreground;
   lockErrorSvg = mkLockSvg "lock-error.svg" errorColour;
 
+  # A dot in the middle of a box one step wide, so boxes laid side by side
+  # space the dots evenly and nothing depends on the dot's fraction of a pixel.
   bulletSvg = builtins.toFile "bullet.svg" ''
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-      <circle cx="8" cy="8" r="6" fill="${foreground}"/>
+    <svg xmlns="http://www.w3.org/2000/svg"
+         viewBox="0 0 ${toString bulletStep} ${toString fieldHeight}">
+      <circle cx="${toString (bulletStep / 2.0)}" cy="${toString (fieldHeight / 2.0)}"
+              r="${toString (bulletSize / 2.0)}" fill="${foreground}"/>
     </svg>
   '';
+  # The first box starts left of the padding, so that its dot starts on it.
+  bulletLeft = fieldPad - (bulletStep - bulletSize) / 2.0;
+  bulletMax = builtins.floor
+    ((fieldWidth - 3 * fieldPad - lockWidth + bulletStep - bulletSize)
+      / (bulletStep + 0.0));
 in
 assert lib.assertMsg (builtins.isInt spinnerSpins && spinnerSpins >= 1)
   "plymouth-theme-minimal: spinnerSpins must be a whole number of turns, or the spinner jumps when it loops";
@@ -253,7 +266,7 @@ runCommand "plymouth-theme-${themeName}"
       ${lockSvg} -o "$dir/lock.png"
     rsvg-convert -w ${px lockWidth} -h ${px lockRenderH} \
       ${lockErrorSvg} -o "$dir/lock-error.png"
-    rsvg-convert -w ${px bulletSize} -h ${px bulletSize} \
+    rsvg-convert -w ${px bulletStep} -h ${px fieldHeight} \
       ${bulletSvg} -o "$dir/bullet.png"
 
     # One arc per frame on a square viewBox. Angles are in radians, clockwise
@@ -326,7 +339,9 @@ runCommand "plymouth-theme-${themeName}"
       LOGOOPACITY
     ''}
 
-    sed -e "s/@BULLET_SPACING@/${toString bulletSpacing}/g" \
+    sed -e "s/@FIELD_PAD@/${px fieldPad}/g" \
+        -e "s/@BULLET_LEFT@/${px bulletLeft}/g" \
+        -e "s/@BULLET_MAX@/${toString bulletMax}/g" \
         -e "s/@REVEAL_TICKS@/${toString passwordRevealTicks}/g" \
         -e "s/@REVEAL_SECONDS@/${toString passwordRevealSeconds}/g" \
         -e "s/@SHOW_AT_START@/${if showAtStart then "1" else "0"}/g" \
