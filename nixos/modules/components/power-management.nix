@@ -7,7 +7,7 @@
 
   services.power-profiles-daemon.enable = true;
 
-  # Dims, locks and sleeps when idle (dot_config/hypr/hypridle.conf). Its
+  # Dims, locks and sleeps when idle (dot_config/hypr/hypridle.conf.tmpl). Its
   # user unit comes with the package; scripts/hypridle/toggle-hypridle.sh
   # (keep awake) stops and starts it for the rest of the session.
   environment.systemPackages = [ pkgs.hypridle ];

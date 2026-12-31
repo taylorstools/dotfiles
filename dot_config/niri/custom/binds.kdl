@@ -110,8 +110,6 @@ binds {
     xf86MonBrightnessDown   { spawn "qs" "ipc" "call" "brightness" "decrement" "5"; }
     xf86MonBrightnessUp     { spawn "qs" "ipc" "call" "brightness" "increment" "5"; }
 
-    XF86KbdLightOnOff       { spawn "sh" "-c" "$HOME/scripts/kbd-backlight.sh"; }
-
     XF86AudioLowerVolume    { spawn "qs" "ipc" "call" "audio" "decrement" "5"; }
     XF86AudioRaiseVolume    { spawn "qs" "ipc" "call" "audio" "increment" "5"; }
 

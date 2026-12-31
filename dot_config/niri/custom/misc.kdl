@@ -46,12 +46,10 @@ recent-windows {
     }
 }
   
+// px13.kdl replaces this on taylorpc.
 switch-events {
     lid-close {
-        spawn "sh" "-c" "$HOME/scripts/hypridle/save-kbd-brightness-and-dim.sh; $HOME/scripts/hypridle/lock-session.sh & sleep 1; systemctl suspend"
-    }
-    lid-open {
-        spawn "sh" "-c" "$HOME/scripts/hypridle/restore-kbd-brightness.sh"
+        spawn "sh" "-c" "$HOME/scripts/hypridle/lock-session.sh & sleep 1; systemctl suspend"
     }
 }
 

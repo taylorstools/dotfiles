@@ -1,0 +1,15 @@
+// Only deployed on taylorpc (.chezmoiignore): the PX13's keyboard backlight is
+// the OS's job. The ZBook's firmware handles its own.
+binds {
+    XF86KbdLightOnOff { spawn "sh" "-c" "$HOME/scripts/kbd-backlight.sh"; }
+}
+
+// misc.kdl's lid-close, plus the backlight.
+switch-events {
+    lid-close {
+        spawn "sh" "-c" "$HOME/scripts/hypridle/save-kbd-brightness-and-dim.sh; $HOME/scripts/hypridle/lock-session.sh & sleep 1; systemctl suspend"
+    }
+    lid-open {
+        spawn "sh" "-c" "$HOME/scripts/hypridle/restore-kbd-brightness.sh"
+    }
+}

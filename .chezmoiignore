@@ -117,6 +117,14 @@ refind{,/**}
   .local/share/applications/org.quickshell.desktop
 {{- end }}
 
+# Files that only make it to taylorpc: the PX13's keyboard backlight
+{{- if ne .chezmoi.hostname "taylorpc" }}
+  .config/niri/custom/px13.kdl
+  scripts/kbd-backlight.sh
+  scripts/hypridle/restore-kbd-brightness.sh
+  scripts/hypridle/save-kbd-brightness-and-dim.sh
+{{- end }}
+
 # Files that only make it to livingroompc
 {{ if ne .chezmoi.hostname "livingroompc" }}
   .config/autostart/plasma_toggle-night-mode.sh.desktop

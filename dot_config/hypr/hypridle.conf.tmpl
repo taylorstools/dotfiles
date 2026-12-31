@@ -3,7 +3,9 @@ general {
     # that while locked.
     lock_cmd = $HOME/scripts/hypridle/lock-session.sh || systemctl --user stop --no-block niri.service
     before_sleep_cmd = $HOME/scripts/hypridle/lock-session.sh || systemctl --user stop --no-block niri.service
+{{- if eq .chezmoi.hostname "taylorpc" }}
     after_sleep_cmd = $HOME/scripts/hypridle/restore-kbd-brightness.sh
+{{- end }}
 }
 
 # If not locked, dim screen after 6 min
@@ -33,10 +35,12 @@ listener {
     on-timeout = $HOME/scripts/hypridle/is-locked.sh && niri msg action power-off-monitors
     on-resume  = $HOME/scripts/hypridle/restore-brightness.sh
 }
+{{- if eq .chezmoi.hostname "taylorpc" }}
 
-# Keyboard dimming
+# Keyboard dimming (the ZBook's firmware does its own)
 listener {
     timeout = 20
     on-timeout = $HOME/scripts/hypridle/save-kbd-brightness-and-dim.sh
     on-resume  = $HOME/scripts/hypridle/restore-kbd-brightness.sh
 }
+{{- end }}

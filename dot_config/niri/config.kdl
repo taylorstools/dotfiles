@@ -11,6 +11,8 @@ include "custom/binds.kdl"
 include "custom/input.kdl"
 include "custom/layout.kdl"
 include "custom/misc.kdl"
+// taylorpc only. After binds and misc, which it adds to.
+include "custom/px13.kdl" optional=true
 include "custom/rules.kdl"
 include "custom/startup.kdl"
 include "custom/cursor.kdl"
