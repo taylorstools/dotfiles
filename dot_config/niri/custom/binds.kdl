@@ -51,6 +51,9 @@ binds {
     Mod+9       { focus-workspace 9; }
 
     // Shell (the Quickshell config in ~/.dotfiles/.quickshell)
+    // Tapping Super by itself opens the launcher. Any other key, click or
+    // scroll while it's held cancels that, so Mod+ binds are unaffected.
+    Mod     { release { spawn "qs" "ipc" "call" "launcher" "toggle"; }; }
     Mod+D   { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Mod+V   { spawn "qs" "ipc" "call" "clipboard" "toggle"; }
     Mod+Period { spawn "qs" "ipc" "call" "emoji" "toggle"; }

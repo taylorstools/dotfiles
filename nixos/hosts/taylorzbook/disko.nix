@@ -1,11 +1,8 @@
-# Placeholder. install.sh renders the real layout from nixos/install/disko.nix
-# with the disk you pick at install time, and postinstall.sh syncs it back over
-# this file. The device path below is not a real disk.
 {
   disko.devices = {
     disk.main = {
       type = "disk";
-      device = "/dev/disk/by-id/CHANGE-ME";
+      device = "/dev/disk/by-id/nvme-eui.e8238fa6bf530001001b448b43446fbf";
       content = {
         type = "gpt";
         partitions = {

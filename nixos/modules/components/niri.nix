@@ -19,10 +19,6 @@ let
   });
 in
 {
-  imports = [
-    ./keyd.nix
-  ];
-
   programs.niri.enable = true;
   programs.dconf.enable = true;
 
@@ -47,33 +43,6 @@ in
 
   nixpkgs.overlays = [
     (final: prev: {
-      # niri-session calls `systemctl --user import-environment` and
-      # `dbus-update-activation-environment --all` with no variable list, which
-      # systemd deprecated - it prints a warning at every login and logout.
-      # Spell the names out at runtime: identical behaviour, no warning.
-      # Drop once https://github.com/YaLTeR/niri/issues/254 lands upstream.
-      #
-      # Patched in a thin wrapper rather than with overrideAttrs on niri
-      # itself: changing niri's own derivation means cache.nixos.org never
-      # has it, so every nixpkgs bump that touches any of its dependencies
-      # recompiled niri from source. Here the niri binary stays the cached
-      # build and only the niri-session script is replaced.
-      niri = final.symlinkJoin {
-        inherit (prev.niri) name pname version meta passthru;
-        paths = [ prev.niri ];
-        postBuild = ''
-          rm "$out/bin/niri-session"
-          substitute ${prev.niri}/bin/niri-session "$out/bin/niri-session" \
-            --replace-fail \
-              'systemctl --user import-environment' \
-              'systemctl --user import-environment $(env | sed -n "s/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p")' \
-            --replace-fail \
-              'dbus-update-activation-environment --all' \
-              'dbus-update-activation-environment $(env | sed -n "s/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p")'
-          chmod +x "$out/bin/niri-session"
-        '';
-      };
-
       # Nautilus is GNOME's file dialog. It crashes, and no dialog shows, when
       # the app gives an X11 parent window, which VLC (Qt 5) does even on
       # Wayland: it then uses Mutter's X11 protocol without checking that the
