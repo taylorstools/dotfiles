@@ -1,10 +1,11 @@
 { pkgs, ... }:
 
 {
-  # Same as taylorpc, minus modules/components/asus-laptop.nix: asusd,
-  # supergfxd, the asus keyboard tool, the kbd-backlight shim and the ryzenadj
-  # undervolt (its power limits are the PX13's own) are all PX13 hardware.
+  # HP ZBook Ultra G1a. Same as taylorpc, minus
+  # modules/components/asus-laptop.nix: asusd, supergfxd, the asus keyboard
+  # tool and the kbd-backlight shim are all PX13 hardware.
   imports = [
+    ../../modules/components/amd-undervolt.nix
     ../../modules/laptop.nix
     ./disko.nix
     ./hostid.nix
@@ -22,6 +23,10 @@
       mode = "amdgpu";
       rocm.enable = true;
     };
+
+    # Stock voltage until tested: raise a few at a time (10 is an offset of
+    # -10). Power limits are left to HP's firmware.
+    amdUndervolt.coMagnitude = 0;
 
     davinci.enable = true;
 
