@@ -17,9 +17,9 @@
 # is renamed, never destroyed. Safe to run again: on a host whose backup is
 # still connected it changes nothing.
 #
-# --from restores the same logins from another host's backup instead, for a new
-# machine. That host may still be in use, so its backup is only read, and this
-# host's own backup is left alone too.
+# --from is for a new machine next to an old one: it copies keys, connections
+# and Claude Code sessions from another host's backup. This host's keyring and
+# app logins stay as they are, and neither host's backup is changed.
 
 set -euo pipefail
 
@@ -38,8 +38,8 @@ usage() {
 Usage: reconnect-backup.sh [--check | --from <host>]
 
   --check         Report whether this host is connected to its backup; change nothing
-  --from <host>   Only restore the saved logins, from another host's backup, which
-                  is left as it is
+  --from <host>   Only copy SSH and GPG keys, Remmina, Moonlight and Claude Code
+                  sessions, from another host's backup, which is left as it is
 USAGE
   exit 1
 }
@@ -88,6 +88,25 @@ EXCLUDE=(
   /.config/Claude/claude-code-vm
   '/.config/Claude/Singleton*'
   '/.config/Claude/**Cache/'
+)
+
+# What --from takes instead. Not the keyrings: they would replace the keys this
+# host's browser and apps already encrypted their logins with. Nor Claude's
+# login and settings, which can't be read without that host's keyring.
+RESTORE_FROM=(
+  .ssh
+  .gnupg
+  ".config/Moonlight Game Streaming Project"
+  .config/remmina
+  .local/share/remmina
+)
+
+# Added to this host's own by --from. Each session is files with a unique name,
+# so two hosts' can share a folder, unlike the databases next to them.
+SESSIONS=(
+  .claude/projects                      # transcripts and memory
+  .claude/file-history                  # what rewinding a session restores
+  .config/Claude/claude-code-sessions   # Claude Desktop's list of them
 )
 
 info() { gum log --level info  "$@"; }
@@ -150,17 +169,29 @@ info "$NAS accepts this host's key."
 
 mountpoint_of() { nas "zfs get -H -o value mountpoint '$1'"; }
 
+# Prints which of the given paths a home directory on the NAS has: rsync fails
+# on a source that doesn't exist, and no host has all of them.
+in_backup() {
+  local from_home="$1"
+  shift
+  nas "cd '$from_home' && ls -d -- $(printf '%q ' "$@") 2>/dev/null"
+}
+
+# It would go on writing to its files while they're replaced.
+require_claude_closed() {
+  if pgrep -u "$USER" -f lib/claude-desktop/ >/dev/null; then
+    die "Claude Desktop is open. Quit it, from the tray too, and run this again."
+  fi
+}
+
 # Copies everything in RESTORE from a home directory on the NAS.
 restore_logins() {
   local from_home="$1"
 
-  # rsync fails on a source that doesn't exist, and no host has all of them.
-  mapfile -t FOUND < <(nas "cd '$from_home' && ls -d -- $(printf '%q ' "${RESTORE[@]}") 2>/dev/null")
+  mapfile -t FOUND < <(in_backup "$from_home" "${RESTORE[@]}")
   if (( ${#FOUND[@]} > 0 )); then
-    # It would go on writing to its databases while they're replaced.
-    if [[ " ${FOUND[*]} " == *" .config/Claude "* ]] \
-      && pgrep -u "$USER" -f lib/claude-desktop/ >/dev/null; then
-      die "Claude Desktop is open. Quit it, from the tray too, and run this again."
+    if [[ " ${FOUND[*]} " == *" .config/Claude "* ]]; then
+      require_claude_closed
     fi
 
     # "/./" with -R: keep the path from there on, so .config/x lands in .config.
@@ -189,6 +220,26 @@ restore_logins() {
   fi
 }
 
+# Adds the Claude Code sessions from a home directory on the NAS to this host's.
+add_sessions() {
+  local from_home="$1" found
+  mapfile -t found < <(in_backup "$from_home" "${SESSIONS[@]}")
+  if (( ${#found[@]} == 0 )); then
+    warn "The backup has no Claude Code sessions."
+    return
+  fi
+
+  # --ignore-existing: whatever is already here wins, and nothing is deleted.
+  # Of Claude Desktop's folder only the sessions themselves: the scheduled tasks
+  # next to them would run on both hosts.
+  local list=/.config/Claude/claude-code-sessions
+  sudo rsync -aHRs --numeric-ids --info=progress2 --ignore-existing \
+    --include="$list/**/" --include="$list/**/local_*.json" --exclude="$list/**" \
+    -e "ssh ${SSH_OPTS[*]}" "${found[@]/#/$REMOTE:$from_home/./}" "$HOME/" \
+    || die "Not all sessions were copied. The backup is untouched; run this again."
+  info "Added the backup's Claude Code sessions to this host's."
+}
+
 #endregion
 
 #region From another host
@@ -202,18 +253,21 @@ if [[ -n "$FROM" ]]; then
   nas "test -d '$FROM_HOME'" || die "$FROM_HOME isn't there on $NAS. Is $DATASET mounted?"
   info "$FROM was last backed up $(date -d "@$(cut -f2 <<<"$LATEST")" '+%F %H:%M')."
 
+  require_claude_closed
+
+  RESTORE=("${RESTORE_FROM[@]}")
   # Moonlight tells PCs apart by an ID kept with Sunshine's pairings.
-  if ! gum confirm "Does $HOST replace $FROM? If both stay in use, Sunshine's pairings are left out: Moonlight would take the two for one PC." \
+  if gum confirm "Does $HOST replace $FROM? If both stay in use, Sunshine's pairings are left out: Moonlight would take the two for one PC." \
     --affirmative "Replaces it" --negative "Both stay in use"; then
-    for i in "${!RESTORE[@]}"; do
-      [[ "${RESTORE[$i]}" == .config/sunshine ]] && unset "RESTORE[$i]"
-    done
+    RESTORE+=(.config/sunshine)
   fi
 
-  gum confirm "Replace this host's saved logins and Claude sessions with $FROM's? What's here now is kept in a folder in your home." \
+  gum confirm "Replace this host's SSH and GPG keys, Remmina and Moonlight with $FROM's, and add its Claude Code sessions? What's replaced is kept in a folder in your home." \
     || exit 1
   restore_logins "$FROM_HOME"
+  add_sessions "$FROM_HOME"
   info "Log out and back in, so everything picks up the restored files."
+  info "Remmina asks for each connection's password once if $FROM kept them in its keyring."
   exit 0
 fi
 

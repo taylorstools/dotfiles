@@ -120,15 +120,17 @@ To check a host at any time without changing anything:
 "$HOME/scripts/reconnect-backup.sh" --check
 ```
 
-To take the saved logins in step 1 from another host's backup instead, for example on a new laptop:
+To set up a new laptop next to an old one, copy the keys, connections and sessions from the old one's backup:
 
 ```sh
 "$HOME/scripts/reconnect-backup.sh" --from taylorpc
 ```
 
-It only reads that backup, and still needs this host's key added in Unraid. It asks whether this machine replaces the other one: if both stay in use, Sunshine's pairings are left out, because Moonlight would take the two for one PC. This host's own backup is separate, so run the script without `--from` as well.
+It only reads that backup, and still needs this host's key added in Unraid. It takes SSH and GPG keys, Remmina connections and Moonlight pairings, and adds the other host's Claude Code sessions to the ones already here. Quit Claude Desktop first. The keyring, Claude's login and settings, and Cowork sessions are not copied, so this host's logins keep working, but Remmina may ask for passwords once.
 
-After a restore, the keyring, wallet and Sunshine steps below should already be done. Check them rather than redoing them.
+It asks whether this machine replaces the other one: if both stay in use, Sunshine's pairings are left out, because Moonlight would take the two for one PC. This host's own backup is separate, so run the script without `--from` as well.
+
+After a restore without `--from`, the keyring, wallet and Sunshine steps below should already be done. Check them rather than redoing them.
 
 ### Login keyring (laptops)
 
