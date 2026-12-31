@@ -109,6 +109,8 @@ SESSIONS=(
   .config/Claude/claude-code-sessions   # Claude Desktop's list of them
 )
 
+# gum confirm cuts off a question wider than the terminal, so keep those short and
+# put the details in an info line, which wraps.
 info() { gum log --level info  "$@"; }
 warn() { gum log --level warn  "$@"; }
 die()  { gum log --level error "$@"; exit 1; }
@@ -257,13 +259,15 @@ if [[ -n "$FROM" ]]; then
 
   RESTORE=("${RESTORE_FROM[@]}")
   # Moonlight tells PCs apart by an ID kept with Sunshine's pairings.
-  if gum confirm "Does $HOST replace $FROM? If both stay in use, Sunshine's pairings are left out: Moonlight would take the two for one PC." \
+  info "If $HOST and $FROM both stay in use, Sunshine's pairings are left out: Moonlight would take the two for one PC."
+  if gum confirm "Does $HOST replace $FROM?" \
     --affirmative "Replaces it" --negative "Both stay in use"; then
     RESTORE+=(.config/sunshine)
   fi
 
-  gum confirm "Replace this host's SSH and GPG keys, Remmina and Moonlight with $FROM's, and add its Claude Code sessions? What's replaced is kept in a folder in your home." \
-    || exit 1
+  info "This replaces this host's SSH and GPG keys, Remmina and Moonlight with $FROM's, and adds its Claude Code sessions."
+  info "What's replaced is kept in a folder in your home."
+  gum confirm "Copy them from $FROM?" || exit 1
   restore_logins "$FROM_HOME"
   add_sessions "$FROM_HOME"
   info "Log out and back in, so everything picks up the restored files."
@@ -324,7 +328,8 @@ if [[ "$STATE" == old ]]; then
   restore_logins "$OLD_HOME"
 
   ASIDE="$DATASET-$(date +%Y%m%d-%H%M%S)"
-  gum confirm "Move the old backup aside, to $ASIDE, so new backups can start?" \
+  info "New backups can't start until the old one is moved aside, to $ASIDE."
+  gum confirm "Move the old backup aside?" \
     || die "Left the old backup in place. Backups can't run until it's moved."
   nas "zfs rename '$DATASET' '$ASIDE'"
   OLD_HOME="$(mountpoint_of "$ASIDE")/$USER"
