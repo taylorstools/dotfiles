@@ -112,7 +112,6 @@ CRED_REL="nixos/hosts/$HOSTNAME_ARG/initrd-wifi.cred"
 CRED_FILE="$DOTFILES/$CRED_REL"
 CRED_NAME="wpa_supplicant.conf"   # must match LoadCredentialEncrypted= in initrd-wifi.nix
 CRED_PCRS="7"                     # Secure Boot state only; see initrd-wifi.nix
-TPM_ETC_FILE="/etc/nixos/luks-tpm-autounlock.nix"
 BACKUP_DIR="$HOME/luks-header-backups"
 NIX=(nix --extra-experimental-features "nix-command flakes")
 CLEVIS=$(command -v clevis)
@@ -157,10 +156,6 @@ secure_boot_ready() {
 
 tang_reachable() {
   curl -sf --max-time 5 "$TANG_URL/adv" >/dev/null
-}
-
-config_wants_tpm() {
-  [[ -f "$TPM_ETC_FILE" ]] && grep -qE '^[^#]*tpm2-device=auto' "$TPM_ETC_FILE"
 }
 
 choose_device() {
@@ -540,10 +535,6 @@ print_status() {
     warn "Drift:       systemd-tpm2 keyslot $tpm has no PIN, so it opens this disk before Clevis is asked, bypassing Tang."
     problems=$(( problems + 1 ))
   fi
-  if config_wants_tpm; then
-    warn "Drift:       $TPM_ETC_FILE still asks the TPM to unlock."
-    problems=$(( problems + 1 ))
-  fi
 
   mapfile -t slots < <(clevis_slots "$dev")
   if [[ ${#slots[@]} -eq 0 ]]; then
@@ -626,11 +617,6 @@ do_enable() {
   if [[ "$CLEVIS_ENABLED" != true ]]; then
     error "myOptions.clevisTang.enable is not set for $HOSTNAME_ARG."
     error "Import clevis-tang.nix and enable it in hosts/$HOSTNAME_ARG/configuration.nix first."
-    exit 1
-  fi
-  if config_wants_tpm; then
-    error "$TPM_ETC_FILE still asks the TPM to unlock."
-    error "Run luks-tpm-autounlock.sh --hostname $HOSTNAME_ARG --disable first; it settles the keyslot and that file together."
     exit 1
   fi
   if ! tang_reachable; then

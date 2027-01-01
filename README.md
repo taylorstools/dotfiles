@@ -95,6 +95,8 @@ On the HTPCs, run the below script only after enrolling Secure Boot keys and ena
 "$HOME/scripts/luks-clevis-autounlock.sh" --enable
 ```
 
+Run it again if an HTPC stops unlocking on its own after a BIOS update or a Secure Boot change. It tests what is there and redoes only what no longer works. Once the install passphrase is gone, give it the recovery key when it asks for a passphrase.
+
 ### TPM2 + PIN unlock (all hosts)
 
 1. Add a recovery key and a TPM keyslot with a PIN. The script offers to save the recovery key to a folder off the machine, such as `smb://tower.lan/taylornas`. Skip that to save it yourself, and it asks for the key back.
@@ -104,7 +106,7 @@ On the HTPCs, run the below script only after enrolling Secure Boot keys and ena
    ```
 
 2. Reboot and unlock with the PIN. On an HTPC, Clevis unlocks before the PIN is needed, so take the network away for this one boot: unplug the cable on `livingroompc`, or stop Tang for `bedroompc`, which is on Wi-Fi.
-3. Remove the install passphrase. Until this is done, the disk can still be opened with it, without the TPM.
+3. Give the network back, then remove the install passphrase. Until this is done, the disk can still be opened with it, without the TPM. The script asks for the recovery key first, which can be the address of the file it was saved to, with `%20` for any spaces: `smb://tower.lan/taylornas/Recovery%20Keys/<file>`. It may ask for the NAS login.
 
    ```sh
    "$HOME/scripts/luks-tpm-pin.sh" --finish
@@ -116,7 +118,7 @@ After five wrong PINs, or if the TPM can't be used, the prompt takes the recover
 
 Wrong PINs add up across boots, and after enough of them the TPM locks itself for a while. Clevis needs the same TPM, so until it unlocks an HTPC won't open on its own either, and only the recovery key works.
 
-After turning Secure Boot on, clearing the TPM or replacing the board, make the TPM keyslot again. This needs the recovery key:
+With Secure Boot on, the PIN is tied to its state and keys, so it stops working if they change. After that, or after turning Secure Boot on, clearing the TPM or replacing the board, make the TPM keyslot again. This needs the recovery key:
 
 ```sh
 "$HOME/scripts/luks-tpm-pin.sh" --reenroll

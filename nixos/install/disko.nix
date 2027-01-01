@@ -31,7 +31,6 @@
               ];
               settings = {
                 allowDiscards = true;      # SSDs; drop for HDD
-                # crypttabExtraOpts = [ "tpm2-device=auto" ];  # enable AFTER enrolling TPM
               };
               content = {
                 type = "zfs";
