@@ -94,6 +94,8 @@ NIX=(nix --extra-experimental-features "nix-command flakes")
 # The recovery key, for as long as systemd-cryptenroll needs it in a file. On
 # a tmpfs, and removed on any exit.
 KEY_FILE=""
+# Where the user had the recovery key saved, if they did.
+SAVED_FILE=""
 cleanup() {
   [[ -z "$KEY_FILE" ]] || rm -f "$KEY_FILE"
 }
@@ -221,6 +223,98 @@ refuse_clevis() {
 
 #region Recovery key
 
+# systemd's recovery keys: eight dash-separated groups of eight modhex letters.
+KEY_PATTERN='([cbdefghijklnrtuv]{8}-){7}[cbdefghijklnrtuv]{8}'
+
+# gio, which talks to the same gvfs as Thunar. Not in the system profile, so it
+# comes from the flake's own nixpkgs, to match the gvfs that is running.
+GIO=""
+find_gio() {
+  [[ -z "$GIO" ]] || return 0
+  GIO=$(command -v gio) && return 0
+  GIO=$("${NIX[@]}" build --inputs-from "$FLAKE" --no-link --print-out-paths \
+    "nixpkgs#glib.bin")/bin/gio
+  [[ -x "$GIO" ]]
+}
+
+share_path() {
+  "$GIO" info "$1" 2>/dev/null | sed -n 's/^local path: //p'
+}
+
+# Turn what was typed for a file or folder into a local path. A share address
+# such as smb://tower.lan/taylornas is mounted first, the way Thunar does it.
+resolve_path() {
+  local place="$1" path
+  case "$place" in
+    *://*)
+      if ! find_gio; then
+        error "Could not get gio, which opening $place needs."
+        return 1
+      fi
+      path=$(share_path "$place") || path=""
+      if [[ -z "$path" ]]; then
+        "$GIO" mount "$place" >&2 || true
+        path=$(share_path "$place") || path=""
+      fi
+      if [[ -z "$path" ]]; then
+        error "Could not open $place."
+        return 1
+      fi
+      ;;
+    \~)    path="$HOME" ;;
+    \~/*)  path="$HOME/${place#\~/}" ;;
+    *)     path="$place" ;;
+  esac
+  printf '%s\n' "$path"
+}
+
+# Whether a folder is on this laptop: on the encrypted disk, where the key
+# would be locked in with what it opens, on that disk's unencrypted /boot, or
+# in memory.
+on_this_laptop() {
+  local fstype source disk
+  read -r fstype source < <(findmnt -nro FSTYPE,SOURCE -T "$1") || return 0
+  case "$fstype" in
+    zfs|tmpfs|ramfs|overlay) return 0 ;;
+  esac
+  disk=$(lsblk -ndo PKNAME "$DEVICE" 2>/dev/null) || disk=""
+  [[ -n "$disk" && "$(lsblk -ndo PKNAME "$source" 2>/dev/null)" == "$disk" ]]
+}
+
+# Offer to write the key to a file, and read it back to prove it was written.
+# Fails if it was not saved.
+save_recovery_key() {
+  local key="$1" place folder file
+  echo
+  info "To save it to a file, enter a folder that is not on this laptop: a path, or a share such as smb://tower.lan/taylornas"
+  while true; do
+    read -erp "Folder (empty to skip): " place || return 1
+    [[ -n "$place" ]] || return 1
+    folder=$(resolve_path "$place") || continue
+    if [[ ! -d "$folder" ]]; then
+      warn "$place is not a folder."
+      continue
+    fi
+    if on_this_laptop "$folder"; then
+      warn "$place is on this laptop, so the key would be lost along with it. Choose somewhere else."
+      continue
+    fi
+
+    file="${folder%/}/luks-recovery-key-$HOST-$(date +%Y%m%d-%H%M%S).txt"
+    if ! (umask 077; printf 'LUKS recovery key for %s (%s), made %s\n\n%s\n' \
+        "$HOST" "$DEVICE" "$(date '+%Y-%m-%d %H:%M')" "$key" > "$file"); then
+      warn "Could not write to $place."
+      continue
+    fi
+    if [[ "$(grep -oE "$KEY_PATTERN" "$file")" != "$key" ]]; then
+      warn "$file does not read back correctly."
+      continue
+    fi
+    SAVED_FILE="$file"
+    return 0
+  done
+}
+
 # Whether a typed key opens one of the recovery keyslots. Never the other
 # slots: the point is to prove this is the recovery key.
 recovery_key_opens() {
@@ -234,22 +328,37 @@ recovery_key_opens() {
   return 1
 }
 
+accept_recovery_key() {
+  info "The recovery key opens $DEVICE."
+  if [[ -z "$KEY_FILE" ]]; then
+    KEY_FILE=$(mktemp "${XDG_RUNTIME_DIR:?not set}/luks-tpm-pin.XXXXXX")
+  fi
+  printf '%s' "$1" > "$KEY_FILE"
+}
+
 # Ask for the recovery key until it opens the disk, and leave it in KEY_FILE.
 # Fails after three wrong ones, or straight away on an empty line.
 ask_recovery_key() {
-  local key tries
+  local key file tries
   # Every sudo prompt out of the way first, so none of them eats the key.
   sudo -v
   for tries in 1 2 3; do
-    read -rp "Recovery key, with its dashes (empty to give up): " key || return 1
-    key="${key//[[:space:]]/}"
+    read -erp "Recovery key with its dashes, or the file it is in (empty to give up): " key || return 1
     [[ -n "$key" ]] || return 1
-    if recovery_key_opens "$key"; then
-      info "The recovery key opens $DEVICE."
-      if [[ -z "$KEY_FILE" ]]; then
-        KEY_FILE=$(mktemp "${XDG_RUNTIME_DIR:?not set}/luks-tpm-pin.XXXXXX")
+    if [[ "$key" == */* ]]; then
+      if file=$(resolve_path "$key") && [[ -r "$file" && -f "$file" ]]; then
+        key=$(grep -m1 -oE "$KEY_PATTERN" "$file") || key=""
+      else
+        key=""
       fi
-      printf '%s' "$key" > "$KEY_FILE"
+      if [[ -z "$key" ]]; then
+        warn "No recovery key found there (attempt $tries of 3)."
+        continue
+      fi
+    fi
+    key="${key//[[:space:]]/}"
+    if recovery_key_opens "$key"; then
+      accept_recovery_key "$key"
       return 0
     fi
     warn "That does not open any recovery keyslot (attempt $tries of 3)."
@@ -258,8 +367,10 @@ ask_recovery_key() {
 }
 
 enroll_recovery_key() {
+  local key
   info "Adding a recovery key. Enter the current LUKS passphrase when asked."
-  sudo systemd-cryptenroll --recovery-key "$DEVICE"
+  # Only the key itself goes to stdout; the text around it goes to stderr.
+  key=$(sudo systemd-cryptenroll --recovery-key "$DEVICE" | tee /dev/tty)
   read_header
   if [[ -z "$(token_slots systemd-recovery)" ]]; then
     error "No recovery keyslot in the header after enrolling one. Aborting."
@@ -269,8 +380,22 @@ enroll_recovery_key() {
   echo
   warn "Save that key somewhere that is not this laptop, such as Bitwarden or on paper."
   warn "It is the only way in if the TPM is cleared or the board is replaced."
-  read -rp "Press Enter once it is saved. The screen will be cleared. " _
-  # Screen and scrollback, so the key has to come from wherever it was saved.
+  if save_recovery_key "$key"; then
+    # Screen and scrollback.
+    printf '\033[H\033[2J\033[3J'
+    info "Recovery key saved to $SAVED_FILE"
+    warn "Anyone who can read that file and has this laptop or its disk can open it."
+    key=$(grep -m1 -oE "$KEY_PATTERN" "$SAVED_FILE") || key=""
+    if ! recovery_key_opens "$key"; then
+      error "The key in that file does not open $DEVICE. Nothing else was changed; run --enable again."
+      exit 1
+    fi
+    accept_recovery_key "$key"
+    return
+  fi
+
+  read -rp "Press Enter once you have saved it yourself. The screen will be cleared. " _
+  # So the key has to come from wherever it was saved.
   printf '\033[H\033[2J\033[3J'
 
   info "Now type it back from where you saved it."

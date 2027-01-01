@@ -97,7 +97,7 @@ On the HTPCs, run the below script only after enrolling Secure Boot keys and ena
 
 ### TPM2 + PIN unlock (taylorpc)
 
-1. Add a recovery key and a TPM keyslot with a PIN. Save the recovery key somewhere that is not the laptop; the script asks for it back.
+1. Add a recovery key and a TPM keyslot with a PIN. The script offers to save the recovery key to a folder off the laptop, such as `smb://tower.lan/taylornas`. Skip that to save it yourself, and it asks for the key back.
 
    ```sh
    "$HOME/scripts/luks-tpm-pin.sh" --enable
