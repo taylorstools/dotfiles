@@ -9,6 +9,12 @@
 # - main.fullscreen = false, main.forceAlwaysFS = false: start as a normal
 #   window, so the Plasma panel stays visible. F11 still toggles fullscreen
 #   for the session; only the "Full Screen" client setting is overridden.
+{{- if eq .chezmoi.hostname "livingroompc" }}
+# - audio.devicetype = "hdmi", audio.passthrough.* = true: send Dolby and DTS
+#   tracks undecoded, so the soundbar (Samsung HW-Q910D) decodes them. The TV
+#   only takes 2 channels of PCM, so anything Jellyfin decodes itself has to
+#   stay at 2.0; passthrough is the only way to get surround or Atmos.
+{{- end }}
 #
 # The settings file sits under a per-machine profile ID and Jellyfin rewrites
 # all of it, so it is not managed as a file: every apply sets just these
@@ -18,7 +24,16 @@ set -euo pipefail
 
 filter='.sections.main.sdlEnabled = false
   | .sections.main.fullscreen = false
-  | .sections.main.forceAlwaysFS = false'
+  | .sections.main.forceAlwaysFS = false
+{{- if eq .chezmoi.hostname "livingroompc" }}
+  | .sections.audio.devicetype = "hdmi"
+  | .sections.audio.channels = "2.0"
+  | .sections.audio["passthrough.ac3"] = true
+  | .sections.audio["passthrough.eac3"] = true
+  | .sections.audio["passthrough.truehd"] = true
+  | .sections.audio["passthrough.dts"] = true
+  | .sections.audio["passthrough.dts-hd"] = true
+{{- end }}'
 
 for conf in "$HOME"/.local/share/jellyfin-desktop/profiles/*/jellyfin-desktop.conf; do
   [ -f "$conf" ] || continue

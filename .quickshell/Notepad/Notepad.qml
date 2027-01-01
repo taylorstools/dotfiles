@@ -14,7 +14,8 @@ import qs.Widgets
 // opened files alike. Esc closes, Ctrl+S saves (a scratch tab asks where, in
 // a file chooser), Ctrl+O opens files, Ctrl+N / Ctrl+W add and close tabs, Ctrl+Tab and
 // Ctrl+Shift+Tab switch. Double-click a scratch tab to rename it, middle-click
-// to close it. Opens on the monitor niri has focused.
+// to close it. Opens on the monitor niri has focused. Hidden while niri's
+// overview is open, and back when it closes.
 Scope {
     id: root
 
@@ -31,7 +32,44 @@ Scope {
 
     property int renamingIndex: -1
 
+    // Hidden by the overview, to come back when it closes.
+    property bool returning: false
+    // Coming back without taking the keyboard: you may have just picked a
+    // window or launched an app. niri gives it to a panel that asks for it as
+    // it appears, so this one only starts asking a moment later.
+    property bool quiet: false
+
+    Timer {
+        id: quietTimer
+        interval: 200
+        onTriggered: root.quiet = false
+    }
+
+    Connections {
+        target: Niri
+        function onOverviewOpenChanged() {
+            if (Niri.overviewOpen) {
+                if (root.shown) {
+                    root.hide();
+                    root.returning = true;
+                    root.quiet = true;
+                }
+            } else if (root.returning) {
+                root.show();
+                quietTimer.restart();
+            }
+        }
+    }
+
     function show() {
+        // Asked for in the overview: leave that, and it shows once it's closed.
+        if (Niri.overviewOpen) {
+            returning = true;
+            quiet = false;
+            Niri.action("CloseOverview");
+            return;
+        }
+        returning = false;
         if (!mapped) {
             const screens = Array.from(Quickshell.screens);
             const target = screens.find(s => s.name === Niri.focusedOutput) ?? screens[0];
@@ -43,6 +81,8 @@ Scope {
     }
 
     function hide() {
+        returning = false;
+        quiet = false;
         if (!shown)
             return;
         flush();
@@ -272,15 +312,8 @@ Scope {
         color: "transparent"
 
         WlrLayershell.namespace: "qstest:notepad"
-        // Above windows, and fixed on screen in niri's overview.
         WlrLayershell.layer: WlrLayer.Top
-        // In the overview it takes the keyboard outright, or typing would go to
-        // the app search (OverviewSearch.qml's overview-keys window).
-        WlrLayershell.keyboardFocus: {
-            if (!root.shown)
-                return WlrKeyboardFocus.None;
-            return Niri.overviewOpen && !Popouts.flyoutOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand;
-        }
+        WlrLayershell.keyboardFocus: root.shown && !root.quiet ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         onVisibleChanged: {
             if (visible)
