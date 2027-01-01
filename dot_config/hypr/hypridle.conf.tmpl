@@ -1,3 +1,7 @@
+# Only what must work even if the shell is dead: locking when idle, and before
+# sleep. Dimming, turning the screen off sooner on the lock screen, and the
+# keyboard backlight are the shell's (.quickshell/Services/Idle.qml), and so is
+# Keep Awake, which holds a logind idle inhibitor that stops the rule below.
 general {
     # If locking fails, end the session. Not `niri msg action quit`: niri ignores
     # that while locked.
@@ -8,39 +12,9 @@ general {
 {{- end }}
 }
 
-# If not locked, dim screen after 6 min
-listener {
-    timeout = 360   # 6 min
-    on-timeout = $HOME/scripts/hypridle/is-locked.sh || $HOME/scripts/hypridle/save-brightness-and-dim.sh
-    on-resume  = $HOME/scripts/hypridle/restore-brightness.sh
-}
-
-# If not locked, lock and turn off screen after 7 min
+# Lock and turn off the screen after 7 min, a minute after the shell dims it.
+# Input turns it back on by itself. Ends the session if locking fails, as above.
 listener {
     timeout = 420   # 7 min
-    on-timeout = $HOME/scripts/hypridle/lock-session.sh & sleep 2; niri msg action power-off-monitors
-    on-resume  = $HOME/scripts/hypridle/restore-brightness.sh
+    on-timeout = ($HOME/scripts/hypridle/lock-session.sh || systemctl --user stop --no-block niri.service) & sleep 2; niri msg action power-off-monitors
 }
-
-# If locked, dim screen after 1 min
-listener {
-    timeout = 60    # 1 min
-    on-timeout = $HOME/scripts/hypridle/is-locked.sh && $HOME/scripts/hypridle/save-brightness-and-dim.sh
-    on-resume  = $HOME/scripts/hypridle/restore-brightness.sh
-}
-
-# If locked, turn screen off after 2 min
-listener {
-    timeout = 120   # 2 min
-    on-timeout = $HOME/scripts/hypridle/is-locked.sh && niri msg action power-off-monitors
-    on-resume  = $HOME/scripts/hypridle/restore-brightness.sh
-}
-{{- if eq .chezmoi.hostname "taylorpc" }}
-
-# Keyboard dimming (the ZBook's firmware does its own)
-listener {
-    timeout = 20
-    on-timeout = $HOME/scripts/hypridle/save-kbd-brightness-and-dim.sh
-    on-resume  = $HOME/scripts/hypridle/restore-kbd-brightness.sh
-}
-{{- end }}

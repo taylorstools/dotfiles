@@ -63,13 +63,8 @@ Scope {
         return level <= 0.33 ? "volume_down" : "volume_up";
     }
 
-    // Scripts that change levels behind the scenes (hypridle restoring the
-    // brightness it dimmed) hide the OSD for a moment:
-    //   qs ipc call osd suppress 1500
-    property double suppressedUntil: 0
-
     function show(which) {
-        if (!settled || Popouts.controlCenterScreen !== null || Date.now() < suppressedUntil)
+        if (!settled || Popouts.controlCenterScreen !== null)
             return;
         kind = which;
         shown = true;
@@ -94,15 +89,6 @@ Scope {
     onSinkAudioChanged: unsettle()
     onSourceAudioChanged: unsettle()
     Component.onCompleted: unsettle()
-
-    IpcHandler {
-        target: "osd"
-
-        function suppress(ms: int): void {
-            root.suppressedUntil = Date.now() + Math.max(0, ms);
-            root.shown = false;
-        }
-    }
 
     IpcHandler {
         target: "toast"
@@ -156,6 +142,16 @@ Scope {
             if (Date.now() < Brightness.quietUntil)
                 return;
             root.show("brightness");
+        }
+    }
+
+    Connections {
+        target: Idle
+        function onKeepAwakeSwitched(on) {
+            if (on)
+                root.toast("coffee", "PC will now stay awake", false);
+            else
+                root.toast("bedtime", "PC will now dim, lock, and sleep", false);
         }
     }
 

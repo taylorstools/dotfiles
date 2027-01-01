@@ -23,7 +23,7 @@ let
   # resume unit below sends SIGUSR1, and the daemon re-applies its current
   # level a few times while the keyboard settles.
   #
-  # Temporary dims (hypridle's idle dim, the lid-close dim) must not become the
+  # Temporary dims (the shell's idle dim, the lid-close dim) must not become the
   # "last level", or a power-off while dimmed boots with the backlight dark.
   # The dim scripts touch HOLD_PATH before dimming and remove it before
   # restoring; while it exists, levels are applied but not persisted. It lives

@@ -49,7 +49,7 @@ else goes through `qs ipc call <target> <function>`; `qs ipc show` lists them.
 | `Clock/` | Calendar, notification tray and wallpapers; IPC `clock` |
 | `Battery/` | Battery flyout: charge, power mode (power-profiles-daemon), battery health; IPC `battery` |
 | `Notifications/` | The notification daemon: pop-ups and the card shared with the tray |
-| `Osd/Osd.qml` | Volume, brightness and mic OSD; IPC `osd suppress <ms>`. Toasts for scripts in the same spot: `qs ipc call toast info/warn/error <text>` or `toast icon <name> <text>`. Also the camera key's on/off toast (`Services/Camera.qml`, IPC `camera toggle/on/off/status`) |
+| `Osd/Osd.qml` | Volume, brightness and mic OSD. Toasts for scripts in the same spot: `qs ipc call toast info/warn/error <text>` or `toast icon <name> <text>`. Also the camera key's on/off toast (`Services/Camera.qml`, IPC `camera toggle/on/off/status`) |
 | `Lock/` | Lock screen (replaces hyprlock); IPC `lock`, `qs ipc call lock preview` to try it without locking |
 | `KeyPressMenu/` | Key press menu (Mod+X; replaces wlr-which-key), entries edited in Shell Settings; IPC `keypress` |
 | `SnippingTool/` | Snipping tool panel (Print; Ctrl+Print for straight to region); IPC `snip` |
@@ -61,7 +61,7 @@ else goes through `qs ipc call <target> <function>`; `qs ipc show` lists them.
 | `Settings/` | Shell Settings window with a search box, saved to `settings.json`; IPC `settings`; in the launcher via `org.quickshell.desktop` |
 | `Theming/` | matugen run for the shell and your apps (see below) |
 | `Common/` | Theme (colours, sizes), Settings, shared constants |
-| `Services/` | niri, apps, network, audio, brightness, night light, clipboard, notifications, blur |
+| `Services/` | niri, apps, network, audio, brightness, night light, clipboard, notifications, blur, and idle dimming with Keep Awake (`Idle.qml`, IPC `awake toggle/enable/disable/status`) |
 | `Widgets/` | Shared controls: buttons, sliders, toggles, the panel open/close motion |
 
 ## Colours

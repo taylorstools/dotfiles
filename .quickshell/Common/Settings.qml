@@ -19,7 +19,7 @@ Singleton {
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/qstest"
     readonly property string statePath: stateDir + "/state.json"
     // The keys that live in state.json (and were in settings.json before).
-    readonly property var stateKeys: ["wallpaperPath", "doNotDisturb", "nightLight", "nightLightTemperature"]
+    readonly property var stateKeys: ["wallpaperPath", "doNotDisturb", "nightLight", "nightLightTemperature", "dimmedFrom"]
 
     // Defaults: Taylor's lock and sleep commands, and plain systemctl for
     // restart and shut down.
@@ -49,7 +49,7 @@ Singleton {
                 { "key": "o", "desc": "OCR Select and Copy", "cmd": "$HOME/scripts/ocr-snip.sh" },
                 { "key": "b", "desc": "Toggle Night Mode", "cmd": "qs ipc call night toggle" },
                 { "key": "n", "desc": "Night Mode Strength", "cmd": "qs ipc call nightpanel toggle" },
-                { "key": "a", "desc": "Toggle Keep Awake", "cmd": "$HOME/scripts/hypridle/toggle-hypridle.sh" },
+                { "key": "a", "desc": "Toggle Keep Awake", "cmd": "qs ipc call awake toggle" },
                 { "key": "w", "desc": "Change Wallpaper", "cmd": "qs ipc call wallpaper random" },
                 { "key": "d", "desc": "Change Refresh Rate", "cmd": "$HOME/scripts/niri_change-refresh-rate.sh" },
                 { "key": "y", "desc": "Toggle Voice-to-Text", "cmd": "whisrs toggle" },
@@ -129,6 +129,9 @@ Singleton {
             "nightLight": false,
             "nightLightTemperature": 3000,
             "doNotDisturb": false,
+            // While the screen is dimmed for being idle, the brightness to go
+            // back to, in percent; 0 when it isn't (Services/Idle.qml).
+            "dimmedFrom": 0,
             // Emoji picker: the last ones picked, newest first, and the skin
             // tone for emoji that have one ("" = the default yellow).
             "emojiRecent": [],
@@ -223,6 +226,7 @@ Singleton {
     property alias wallpaperChangeInterval: adapter.wallpaperChangeInterval
     property alias clipboardClearOnStartup: adapter.clipboardClearOnStartup
     property alias doNotDisturb: stateAdapter.doNotDisturb
+    property alias dimmedFrom: stateAdapter.dimmedFrom
     property alias emojiRecent: stateAdapter.emojiRecent
     property alias emojiSkinTone: stateAdapter.emojiSkinTone
     property alias barZoomsWithOverview: adapter.barZoomsWithOverview
@@ -384,6 +388,7 @@ Singleton {
             property bool doNotDisturb: root.defaults.doNotDisturb
             property bool nightLight: root.defaults.nightLight
             property int nightLightTemperature: root.defaults.nightLightTemperature
+            property int dimmedFrom: root.defaults.dimmedFrom
             property var emojiRecent: root.defaults.emojiRecent
             property string emojiSkinTone: root.defaults.emojiSkinTone
         }

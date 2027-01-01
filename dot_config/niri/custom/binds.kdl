@@ -76,7 +76,7 @@ binds {
     Mod+L   { spawn "sh" "-c" "$HOME/scripts/hypridle/lock-session.sh"; }
 
     // Toggle keep awake on/off
-    Mod+K   { spawn "sh" "-c" "$HOME/scripts/hypridle/toggle-hypridle.sh"; }
+    Mod+K   { spawn "qs" "ipc" "call" "awake" "toggle"; }
 
     // Wlogout
     Ctrl+Alt+Delete { spawn "qs" "ipc" "call" "powermenu" "toggle"; }

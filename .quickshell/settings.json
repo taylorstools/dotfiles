@@ -86,7 +86,7 @@
             "key": "n"
         },
         {
-            "cmd": "$HOME/scripts/hypridle/toggle-hypridle.sh",
+            "cmd": "qs ipc call awake toggle",
             "desc": "Toggle Keep Awake",
             "key": "a"
         },

@@ -2,7 +2,7 @@
 
 # Locks the session with the shell's lock screen (.quickshell/Lock/Lock.qml)
 # and returns once niri has confirmed the lock. Exits 1 if it never does;
-# hypridle's lock_cmd and niri_lock-at-startup.sh then quit niri rather than
+# hypridle's rules and niri_lock-at-startup.sh then quit niri rather than
 # leave the session open.
 #
 # The shell may be restarting (it comes back within a second or two), so

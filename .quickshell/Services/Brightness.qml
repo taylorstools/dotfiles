@@ -23,7 +23,7 @@ Singleton {
     // While our own writes are landing, sysfs can still hold the old level.
     property double _lastSet: 0
     // The OSD stays hidden for brightness changes until then: set with
-    // osd = false (hypridle's dim). It runs a moment past the write, since
+    // osd = false (Idle.qml's dim). It runs a moment past the write, since
     // the poll can still nudge the value once sysfs catches up.
     property double quietUntil: 0
 

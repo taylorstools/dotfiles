@@ -34,6 +34,14 @@ Singleton {
     readonly property int toastDuration: 3000
     readonly property real toastMaxWidth: 560
 
+    // Idle (Services/Idle.qml), in seconds since the last input. hypridle
+    // locks and turns the screen off at 420 (dot_config/hypr/hypridle.conf.tmpl).
+    readonly property real idleDimAfter: 360
+    readonly property real idleDimLockedAfter: 60          // on the lock screen
+    readonly property real idleScreenOffLockedAfter: 120
+    readonly property real idleKeyboardOffAfter: 20
+    readonly property int idleDimTo: 10                    // percent
+
     // Runner
     readonly property real runnerWidth: 720
     readonly property int runnerVisibleRows: 12

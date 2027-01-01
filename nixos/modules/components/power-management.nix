@@ -7,9 +7,9 @@
 
   services.power-profiles-daemon.enable = true;
 
-  # Dims, locks and sleeps when idle (dot_config/hypr/hypridle.conf.tmpl). Its
-  # user unit comes with the package; scripts/hypridle/toggle-hypridle.sh
-  # (keep awake) stops and starts it for the rest of the session.
+  # Locks when idle and before sleep (dot_config/hypr/hypridle.conf.tmpl). Its
+  # user unit comes with the package. Dimming and Keep Awake are the shell's
+  # (.quickshell/Services/Idle.qml).
   environment.systemPackages = [ pkgs.hypridle ];
 
   systemd.user.services.hypridle = {
@@ -17,7 +17,7 @@
     # NixOS ignores a packaged unit's [Install] section, so its
     # WantedBy=graphical-session.target does nothing without this.
     wantedBy = [ "graphical-session.target" ];
-    # hypridle's dim/restore scripts call brightnessctl, qs and friends.
+    # hypridle's lock and keyboard scripts call qs, brightnessctl and friends.
     serviceConfig.Environment = [
       "PATH=/run/wrappers/bin:/run/current-system/sw/bin"
     ];

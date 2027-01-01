@@ -42,6 +42,13 @@ Scope {
         }
     }
 
+    // The lock screen dims and turns off sooner (Services/Idle.qml).
+    Binding {
+        target: Idle
+        property: "locked"
+        value: root.locked
+    }
+
     // What the screens share: the typed password, and "" / "checking" / "failed".
     property string password: ""
     property string authState: ""
@@ -447,9 +454,9 @@ Scope {
                     return;
                 }
                 root.unlock();
-                // The reader isn't input to niri or hypridle, so a screen they
-                // dimmed or turned off would stay that way.
-                Quickshell.execDetached(["sh", "-c", "$HOME/scripts/hypridle/restore-brightness.sh"]);
+                // The reader isn't input to niri, so a dimmed or turned-off
+                // screen would stay that way.
+                Idle.wake();
             } else if (result === PamResult.MaxTries) {
                 root.fingerReady = false;
                 fingerMessageTimeout.stop();
