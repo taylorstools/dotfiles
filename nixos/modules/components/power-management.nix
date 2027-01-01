@@ -41,6 +41,11 @@
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${pkgs.powertop}/bin/powertop --auto-tune";
+      # It also sets every core's energy preference to balance_performance.
+      # On resume that undoes power-profiles-daemon's "power" until the next
+      # profile switch, so keep it out of the CPU settings. It skips files it
+      # can't write.
+      ReadOnlyPaths = [ "/sys/devices/system/cpu" ];
     };
   };
 }

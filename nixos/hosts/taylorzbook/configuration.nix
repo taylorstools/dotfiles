@@ -24,6 +24,17 @@
     enablePam = false;
   };
 
+  # Power off at 5% rather than the default 2%: this model has been reported
+  # to cut out abruptly at 2%. The action is the default HybridSleep, which
+  # falls back to a power off because ZFS rules out hibernating.
+  services.upower = {
+    percentageCritical = 8;
+    percentageAction = 5;
+  };
+
+  # The firmware has Thunderbolt docks wait for approval, which boltd gives.
+  services.hardware.bolt.enable = true;
+
   myOptions = {
     nvidia.mode = "disabled";
 
