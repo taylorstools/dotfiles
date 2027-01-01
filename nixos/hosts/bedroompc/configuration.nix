@@ -4,6 +4,7 @@
   imports = [
     ../../modules/components/clevis-tang.nix
     ../../modules/components/initrd-wifi.nix
+    ../../modules/components/luks-tpm-pin.nix
     ../../modules/htpc.nix
     ./disko.nix
     ./hostid.nix
@@ -53,4 +54,8 @@
     enable = true;
     interface = "wlp0s20f3";
   };
+
+  # What is asked for when Clevis can't unlock. Enrolled with
+  # scripts/luks-tpm-pin.sh.
+  myOptions.luksTpmPin.enable = true;
 }

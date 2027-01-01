@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# Set up, check or repair TPM2 + PIN unlock for this laptop's LUKS root, with
-# a recovery key as the only other way in.
+# Set up, check or repair TPM2 + PIN unlock for this host's LUKS root, with a
+# recovery key as the fallback. On an HTPC the PIN is itself the fallback, for
+# when Clevis can't unlock; Clevis's own keyslot is left alone here.
 #
-# The NixOS side (crypttabExtraOpts, and the drop-in that makes a wrong PIN
-# fall back to the recovery key) is in the host's configuration.nix and builds
+# The NixOS side (modules/components/luks-tpm-pin.nix) is in the repo and builds
 # on every install. What no rebuild can produce is the per-install state this
 # script makes: the keyslots live in the LUKS header. Until it has run, the
 # initrd asks for the install passphrase.
@@ -166,7 +166,7 @@ require_config() {
   fi
   if ! jq -e 'any(startswith("tpm2-device="))' <<<"$opts" >/dev/null; then
     error "$HOST's config never asks the TPM to unlock, so a PIN would go unused."
-    error "Set crypttabExtraOpts for cryptroot in hosts/$HOST/configuration.nix first, as taylorzbook does."
+    error "Import luks-tpm-pin.nix and set myOptions.luksTpmPin.enable in hosts/$HOST/configuration.nix first."
     exit 1
   fi
 }
@@ -214,14 +214,7 @@ tpm_pcrs() {
 
 join_slots() { paste -sd, - ; }
 
-# Clevis releases the key with no PIN at all, and systemd's PIN prompt would
-# hold up its unlock. The HTPCs have their own script.
-refuse_clevis() {
-  if [[ -n "$(token_slots clevis)" ]]; then
-    error "$DEVICE has a Clevis binding. This script is for the laptop; use luks-clevis-autounlock.sh here."
-    exit 1
-  fi
-}
+has_clevis() { [[ -n "$(token_slots clevis)" ]]; }
 
 #endregion
 
@@ -272,10 +265,10 @@ resolve_path() {
   printf '%s\n' "$path"
 }
 
-# Whether a folder is on this laptop: on the encrypted disk, where the key
+# Whether a folder is on this machine: on the encrypted disk, where the key
 # would be locked in with what it opens, on that disk's unencrypted /boot, or
 # in memory.
-on_this_laptop() {
+on_this_machine() {
   local fstype source disk
   read -r fstype source < <(findmnt -nro FSTYPE,SOURCE -T "$1") || return 0
   case "$fstype" in
@@ -290,7 +283,7 @@ on_this_laptop() {
 save_recovery_key() {
   local key="$1" place folder file
   echo
-  info "To save it to a file, enter a folder that is not on this laptop: a path, or a share such as smb://tower.lan/taylornas"
+  info "To save it to a file, enter a folder that is not on this machine: a path, or a share such as smb://tower.lan/taylornas"
   while true; do
     read -erp "Folder (empty to skip): " place || return 1
     [[ -n "$place" ]] || return 1
@@ -299,8 +292,8 @@ save_recovery_key() {
       warn "$place is not a folder."
       continue
     fi
-    if on_this_laptop "$folder"; then
-      warn "$place is on this laptop, so the key would be lost along with it. Choose somewhere else."
+    if on_this_machine "$folder"; then
+      warn "$place is on this machine, so the key would be lost along with it. Choose somewhere else."
       continue
     fi
 
@@ -388,13 +381,13 @@ enroll_recovery_key() {
   fi
 
   echo
-  warn "Save that key somewhere that is not this laptop, such as Bitwarden or on paper."
+  warn "Save that key somewhere that is not this machine, such as Bitwarden or on paper."
   warn "It is the only way in if the TPM is cleared or the board is replaced."
   if save_recovery_key "$key"; then
     # Screen and scrollback.
     printf '\033[H\033[2J\033[3J'
     info "Recovery key saved to $SAVED_FILE"
-    warn "Anyone who can read that file and has this laptop or its disk can open it."
+    warn "Anyone who can read that file and has this machine or its disk can open it."
     key=$(grep -m1 -oE "$KEY_PATTERN" "$SAVED_FILE") || key=""
     if ! recovery_key_opens "$key"; then
       error "The key in that file does not open $DEVICE."
@@ -528,6 +521,10 @@ print_status() {
     problems=1
   fi
 
+  if has_clevis; then
+    info "Clevis:       slot $(token_slots clevis | join_slots); luks-clevis-autounlock.sh --status tests it"
+  fi
+
   if [[ -z "$password" ]]; then
     info "Passphrase:   none left"
   elif [[ -n "$tpm" && -n "$recovery" ]]; then
@@ -546,7 +543,6 @@ print_status() {
 
 do_enable() {
   require_config
-  refuse_clevis
 
   if [[ -n "$(token_slots systemd-tpm2)" && -z "$(pinless_tpm_slots)" \
         && -n "$(token_slots systemd-recovery)" ]]; then
@@ -572,6 +568,9 @@ do_enable() {
   echo
   if [[ -n "$(password_slots)" ]]; then
     warn "Not done yet: the old passphrase still opens the disk without the TPM."
+    if has_clevis; then
+      info "Clevis unlocks before you can try the PIN, so take the network away for one boot: unplug the cable, or stop Tang."
+    fi
     info "Reboot and unlock with the PIN, then run: ~/scripts/luks-tpm-pin.sh --finish"
   else
     info "TPM2 + PIN unlock is set up on $DEVICE."
@@ -594,7 +593,6 @@ pin_unlocked_this_boot() {
 
 do_finish() {
   local slots
-  refuse_clevis
 
   if [[ -z "$(password_slots)" ]]; then
     info "No passphrase left on $DEVICE; nothing to remove."
@@ -614,6 +612,9 @@ do_finish() {
   fi
   if ! pin_unlocked_this_boot; then
     error "This boot was not unlocked with the PIN. Reboot, unlock with it, then run this again."
+    if has_clevis; then
+      error "If Clevis unlocked it, take the network away for that boot: unplug the cable, or stop Tang."
+    fi
     error "To see what happened: journalctl -b -t systemd-cryptsetup"
     exit 1
   fi
@@ -627,7 +628,11 @@ do_finish() {
   slots=$(password_slots | join_slots)
   echo
   warn "This removes the passphrase in slot $slots from $DEVICE for good."
-  warn "After this, only the PIN (on this laptop) and the recovery key open the disk."
+  if has_clevis; then
+    warn "After this, only Clevis, the PIN (on this machine) and the recovery key open the disk."
+  else
+    warn "After this, only the PIN (on this machine) and the recovery key open the disk."
+  fi
   gum confirm --default=false "Remove the passphrase?" || exit 1
 
   sudo systemd-cryptenroll --wipe-slot=password "$DEVICE"
@@ -651,7 +656,6 @@ do_finish() {
 
 do_reenroll() {
   require_config
-  refuse_clevis
 
   if [[ -z "$(token_slots systemd-recovery)" ]]; then
     error "No recovery key is enrolled. Run --enable first."
@@ -675,7 +679,6 @@ do_reenroll() {
 
 do_new_recovery_key() {
   local old
-  refuse_clevis
   old=$(token_slots systemd-recovery | join_slots)
 
   if ! enroll_recovery_key; then

@@ -3,6 +3,7 @@
 {
   imports = [
     ../../modules/components/clevis-tang.nix
+    ../../modules/components/luks-tpm-pin.nix
     ../../modules/components/nightly-reboot.nix
     ../../modules/htpc.nix
     ./disko.nix
@@ -35,4 +36,8 @@
   boot.initrd.availableKernelModules = [ "ax88179_178a" "e1000e" ];
 
   myOptions.clevisTang.enable = true;
+
+  # What is asked for when Clevis can't unlock. Enrolled with
+  # scripts/luks-tpm-pin.sh.
+  myOptions.luksTpmPin.enable = true;
 }

@@ -199,7 +199,7 @@ backup_header() {
   sudo chown "$USER:" "$out"
   chmod 600 "$out"
   info "Header backed up to $out"
-  warn "That file plus your passphrase decrypts the disk. Move it off this machine."
+  warn "That file plus any passphrase or recovery key enrolled now decrypts the disk. Move it off this machine."
 }
 
 #endregion
@@ -258,14 +258,21 @@ token_slots() {
   '
 }
 
-tpm_slots()    { token_slots "$1" | awk '$1 == "systemd-tpm2" { print $2 }'; }
+# systemd TPM keyslots that open the disk with no PIN. One with a PIN is the
+# fallback luks-tpm-pin.sh sets up, and doesn't get in Clevis's way.
+pinless_tpm_slots() {
+  sudo cryptsetup luksDump --dump-json-metadata "$1" | jq -r '
+    .tokens[] | select(.type == "systemd-tpm2" and .["tpm2-pin"] != true) | .keyslots[]
+  '
+}
 clevis_slots() { token_slots "$1" | awk '$1 == "clevis" { print $2 }'; }
 
-# Slots you can actually type a passphrase into: everything no token claims.
+# Slots you can actually type something into: everything no token claims, and
+# recovery keys.
 passphrase_slot_count() {
   local dev="$1" total claimed
   total=$(all_slots "$dev" | wc -l)
-  claimed=$(token_slots "$dev" | awk '{ print $2 }' | sort -u | wc -l)
+  claimed=$(token_slots "$dev" | awk '$1 != "systemd-recovery" { print $2 }' | sort -u | wc -l)
   echo $(( total - claimed ))
 }
 
@@ -274,7 +281,7 @@ require_passphrase_slot() {
   local dev="$1" n
   n=$(passphrase_slot_count "$dev")
   if [[ "$n" -lt 1 ]]; then
-    error "$dev has no passphrase keyslot."
+    error "$dev has no passphrase or recovery key keyslot."
     error "Enroll one with 'cryptsetup luksAddKey $dev' before continuing."
     exit 1
   fi
@@ -526,11 +533,11 @@ print_status() {
     problems=$(( problems + 1 ))
   fi
 
-  info "Device:      $dev ($(passphrase_slot_count "$dev") passphrase slot(s))"
+  info "Device:      $dev ($(passphrase_slot_count "$dev") passphrase or recovery key slot(s))"
 
-  tpm=$(tpm_slots "$dev" | paste -sd, -)
+  tpm=$(pinless_tpm_slots "$dev" | paste -sd, -)
   if [[ -n "$tpm" ]]; then
-    warn "Drift:       systemd-tpm2 keyslot $tpm opens this disk before Clevis is asked, bypassing Tang."
+    warn "Drift:       systemd-tpm2 keyslot $tpm has no PIN, so it opens this disk before Clevis is asked, bypassing Tang."
     problems=$(( problems + 1 ))
   fi
   if config_wants_tpm; then
@@ -637,12 +644,12 @@ do_enable() {
   # systemd-cryptsetup tries enrolled tokens before it asks for a password,
   # so a leftover TPM keyslot opens the disk on its own and Tang is never
   # consulted, whatever crypttab says.
-  if [[ -n "$(tpm_slots "$dev")" ]]; then
-    warn "A systemd-tpm2 keyslot is enrolled. It opens the disk before Clevis is asked, bypassing Tang."
+  if [[ -n "$(pinless_tpm_slots "$dev")" ]]; then
+    warn "A systemd-tpm2 keyslot without a PIN is enrolled. It opens the disk before Clevis is asked, bypassing Tang."
     confirm "Wipe the TPM2 keyslot?" || { error "Leaving it in place defeats the point. Aborting."; exit 1; }
     backup_header "$dev"
     sudo systemd-cryptenroll --wipe-slot=tpm2 "$dev"
-    if [[ -n "$(tpm_slots "$dev")" ]]; then
+    if [[ -n "$(pinless_tpm_slots "$dev")" ]]; then
       error "TPM2 token still present after wipe. Aborting."
       exit 1
     fi
@@ -728,7 +735,7 @@ do_enable() {
   done
 
   if [[ -z "$good" ]]; then
-    info "Binding Clevis: Tang $TANG_URL + TPM2 PCRs $PCR_IDS. Enter the existing LUKS passphrase when asked."
+    info "Binding Clevis: Tang $TANG_URL + TPM2 PCRs $PCR_IDS. Enter the existing LUKS passphrase or recovery key when asked."
     bind_args=(-d "$dev")
     $ASSUME_YES && bind_args=(-y "${bind_args[@]}")
     sudo "$CLEVIS" luks bind "${bind_args[@]}" sss "$(policy_json)"
@@ -800,7 +807,7 @@ do_disable() {
   fi
 
   require_passphrase_slot "$dev"
-  warn "Removing Clevis slot(s) ${slots[*]}. $dev will ask for the passphrase at every boot."
+  warn "Removing Clevis slot(s) ${slots[*]}. $dev will ask for the PIN or passphrase at every boot."
   confirm "Remove the Clevis binding?" || exit 1
 
   backup_header "$dev"

@@ -82,10 +82,10 @@ Every host encrypts its root with LUKS2. How you get past that at boot differs b
 
 | Host | Unlock | Why |
 | --- | --- | --- |
-| `livingroompc`, `bedroompc` | Clevis: Tang + TPM2 (PCR 0+7) | HTPCs across the room, no LUKS prompt. Tang means the disk only opens on the home network, the TPM half that it only opens inside this machine's signed boot |
+| `livingroompc`, `bedroompc` | Clevis: Tang + TPM2 (PCR 0+7) | HTPCs across the room, no LUKS prompt. Tang means the disk only opens on the home network, the TPM half that it only opens inside this machine's signed boot. When Clevis can't unlock, they ask for a TPM2 PIN, as `taylorpc` does |
 | `taylorpc` | TPM2 + PIN at a Plymouth prompt, with a recovery key as the fallback | Laptop that leaves the house, so the disk should not open itself. The PIN only works with this laptop's TPM, which limits guesses, so it can be short |
 
-A fresh install always starts on the passphrase: `install.sh` formats the volume with a passphrase keyslot and nothing else. Each machine then needs its own script, below. The Plymouth graphical passphrase prompt is the fallback on the HTPCs whenever Clevis cannot unlock.
+A fresh install always starts on the passphrase: `install.sh` formats the volume with a passphrase keyslot and nothing else. The scripts below replace it: on the HTPCs both of them, Clevis first, and on the laptop only the PIN one.
 
 ### Network-bound unlock (HTPCs)
 
@@ -95,22 +95,26 @@ On the HTPCs, run the below script only after enrolling Secure Boot keys and ena
 "$HOME/scripts/luks-clevis-autounlock.sh" --enable
 ```
 
-### TPM2 + PIN unlock (taylorpc)
+### TPM2 + PIN unlock (all hosts)
 
-1. Add a recovery key and a TPM keyslot with a PIN. The script offers to save the recovery key to a folder off the laptop, such as `smb://tower.lan/taylornas`. Skip that to save it yourself, and it asks for the key back.
+1. Add a recovery key and a TPM keyslot with a PIN. The script offers to save the recovery key to a folder off the machine, such as `smb://tower.lan/taylornas`. Skip that to save it yourself, and it asks for the key back.
 
    ```sh
    "$HOME/scripts/luks-tpm-pin.sh" --enable
    ```
 
-2. Reboot and unlock with the PIN.
+2. Reboot and unlock with the PIN. On an HTPC, Clevis unlocks before the PIN is needed, so take the network away for this one boot: unplug the cable on `livingroompc`, or stop Tang for `bedroompc`, which is on Wi-Fi.
 3. Remove the install passphrase. Until this is done, the disk can still be opened with it, without the TPM.
 
    ```sh
    "$HOME/scripts/luks-tpm-pin.sh" --finish
    ```
 
+On the HTPCs, Clevis keeps trying while the PIN prompt is up, and unlocks without the PIN once Tang answers.
+
 After five wrong PINs, or if the TPM can't be used, the prompt takes the recovery key instead. It looks the same, because the splash shows no prompt text.
+
+Wrong PINs add up across boots, and after enough of them the TPM locks itself for a while. Clevis needs the same TPM, so until it unlocks an HTPC won't open on its own either, and only the recovery key works.
 
 After turning Secure Boot on, clearing the TPM or replacing the board, make the TPM keyslot again. This needs the recovery key:
 
@@ -122,7 +126,7 @@ To replace the recovery key, for example after someone else has seen it, use `--
 
 ## Manual Post-Install Steps
 
-What is left once the system is otherwise finished, meaning Secure Boot keys enrolled and, on the HTPCs, network-bound unlock set up, or on the laptop, TPM2 + PIN unlock.
+What is left once the system is otherwise finished, meaning Secure Boot keys enrolled, and TPM2 + PIN unlock set up, along with network-bound unlock on the HTPCs.
 
 ### Reconnect the backup (all hosts)
 
