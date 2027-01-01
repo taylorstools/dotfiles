@@ -16,6 +16,14 @@
   environment.etc."vulkan/icd.d/radeon_icd.x86_64.json".source =
   "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json";
 
+  # The fingerprint reader (Synaptics 06cb:0106), for the lock screen only
+  # (quickshell.nix). enablePam would add it to every PAM service, sudo and
+  # polkit included. Enroll with `fprintd-enroll`.
+  services.fprintd = {
+    enable = true;
+    enablePam = false;
+  };
+
   myOptions = {
     nvidia.mode = "disabled";
 

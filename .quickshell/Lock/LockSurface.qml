@@ -199,7 +199,7 @@ Item {
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.lock.password === ""
-                text: "Password"
+                text: root.lock.fingerReady ? "Password or fingerprint" : "Password"
                 color: Theme.withAlpha(root.colors.text, 0.78)
                 font.pixelSize: root.sizedFont(16)
             }

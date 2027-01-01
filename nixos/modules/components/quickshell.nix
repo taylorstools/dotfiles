@@ -89,5 +89,15 @@ in
 
     # The lock screen (Lock/Lock.qml) authenticates against this.
     security.pam.services.quickshell = { };
+
+    # And, on a host with services.fprintd, against this at the same time: the
+    # reader alone, so neither waits for the other. Written out because the
+    # generated stack ends in pam_deny, which hides "too many tries" from the
+    # lock screen. Five tries per lock, no time limit.
+    security.pam.services.quickshell-fingerprint = lib.mkIf config.services.fprintd.enable {
+      text = ''
+        auth required ${config.services.fprintd.package}/lib/security/pam_fprintd.so max-tries=5 timeout=-1
+      '';
+    };
   };
 }

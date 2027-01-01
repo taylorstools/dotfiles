@@ -160,6 +160,16 @@ Open <https://localhost:47990>, accept the self-signed certificate warning, and 
 
 Then pair each client: add the host in Moonlight, and enter the PIN it shows on the web UI's PIN tab. Pairing is per client and per install, so every one has to be redone, including the laptops' own `moonlight-qt` against each HTPC, which is the direction that is easy to forget.
 
+### Fingerprint (taylorzbook)
+
+Fingers are stored per install, so enroll one after the first boot. It asks for the login password, then for the finger several times:
+
+```sh
+fprintd-enroll -f right-index-finger
+```
+
+The reader unlocks the lock screen only. `sudo` and the boot passphrase don't use it.
+
 ## Per-host configuration files
 
 Four files are owned by `/etc/nixos`. The dotfiles repo only holds a copy:

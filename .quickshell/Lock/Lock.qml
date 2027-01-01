@@ -14,10 +14,14 @@ import qs.Services
 //   qs ipc call lock isLocked     "true" while locked
 //   qs ipc call lock isSecure     "true" once niri has confirmed the lock
 //   qs ipc call lock preview      the lock screen in a normal overlay that
-//                                 locks nothing: a password or face that
+//                                 locks nothing: a password or finger that
 //                                 would unlock closes it (Esc also does), so
 //                                 PAM can be tried without risk
 // scripts/hypridle/lock-session.sh is what everything else calls.
+//
+// Where the system has a fingerprint reader set up (nixos: services.fprintd),
+// it listens the whole time next to the password, in a PAM conversation of
+// its own.
 //
 // While locked, a marker file stays in $XDG_RUNTIME_DIR. niri keeps the
 // session locked if the shell dies, so a restarted shell (or a config
@@ -32,8 +36,10 @@ Scope {
     readonly property bool secure: sessionLock.secure
     property bool previewing: false
     onPreviewingChanged: {
-        if (!previewing && !locked)
+        if (!previewing && !locked) {
             pam.abort();
+            stopFingerprint();
+        }
     }
 
     // What the screens share: the typed password, and "" / "checking" / "failed".
@@ -41,7 +47,14 @@ Scope {
     property string authState: ""
     // The last failure was PAM's own, not a wrong password.
     property bool authBroken: false
-    readonly property string message: authState !== "failed" ? "" : (authBroken ? "Authentication failed. Try again." : "Wrong password. Try again.")
+    readonly property string message: fingerMessage !== "" ? fingerMessage : authState !== "failed" ? "" : (authBroken ? "Authentication failed. Try again." : "Wrong password. Try again.")
+
+    // What the reader has to say, shown in the same place.
+    property string fingerMessage: ""
+    // The reader has asked for a finger. Kept from one lock to the next, so
+    // the field's hint doesn't change each time the lock appears.
+    property bool fingerReady: false
+    property int fingerErrors: 0
 
     // Sent once PAM asks: Enter can come before PAM is ready for it.
     property string pendingPassword: ""
@@ -146,6 +159,7 @@ Scope {
                 pendingPassword = "";
                 authState = "";
                 startAuth();
+                startFingerprint();
                 return;
             }
             // Already unlocked and fading out: drop the fade, lock as usual.
@@ -206,6 +220,7 @@ Scope {
         markerFile.setText("locked\n");
         locked = true;
         startAuth();
+        startFingerprint();
         lockTimeout.restart();
     }
 
@@ -250,6 +265,7 @@ Scope {
     // unlocked once that copy has been drawn, then the copy fades out.
     function unlock() {
         pam.abort();
+        stopFingerprint();
         pendingPassword = "";
         unlocking = true;
         fade = 1;
@@ -337,6 +353,7 @@ Scope {
         if (password === "" || authState === "checking" || unlocking)
             return;
         authState = "checking";
+        fingerMessage = "";
         if (pam.responseRequired)
             pam.respond(password);
         else
@@ -369,6 +386,87 @@ Scope {
             interval = 100;
             root.startAuth();
         }
+    }
+
+    function startFingerprint() {
+        fingerMessage = "";
+        fingerErrors = 0;
+        tryFingerprint();
+    }
+
+    function tryFingerprint() {
+        if (fingerPam.text() === "" || !(locked || previewing) || unlocking || finger.active)
+            return;
+        finger.start();
+    }
+
+    function stopFingerprint() {
+        fingerRetry.stop();
+        fingerMessageTimeout.stop();
+        fingerMessage = "";
+        finger.abort();
+    }
+
+    // The reader went away (suspend), or has no finger enrolled: PAM reports
+    // both the same way. Try again for a while, then leave it to the password.
+    Timer {
+        id: fingerRetry
+        interval: 2000
+        onTriggered: root.tryFingerprint()
+    }
+
+    Timer {
+        id: fingerMessageTimeout
+        interval: 4000
+        onTriggered: root.fingerMessage = ""
+    }
+
+    // Only the reader, never a password. It allows five tries (max-tries in
+    // quickshell.nix), then stays off until the next lock.
+    PamContext {
+        id: finger
+
+        config: "quickshell-fingerprint"
+
+        onPamMessage: {
+            if (!messageIsError) {
+                // "Place your finger on the fingerprint reader"
+                root.fingerReady = true;
+                root.fingerErrors = 0;
+            } else if (message !== "An unknown error occurred") {
+                // The others are hints, such as an off-centre finger.
+                root.fingerMessage = message === "Failed to match fingerprint" ? "Fingerprint not recognized. Try again." : message;
+                fingerMessageTimeout.restart();
+            }
+        }
+        // Also called after an error.
+        onCompleted: result => {
+            if (result === PamResult.Success) {
+                if (!root.locked) {
+                    root.previewing = false;
+                    return;
+                }
+                root.unlock();
+                // The reader isn't input to niri or hypridle, so a screen they
+                // dimmed or turned off would stay that way.
+                Quickshell.execDetached(["sh", "-c", "$HOME/scripts/hypridle/restore-brightness.sh"]);
+            } else if (result === PamResult.MaxTries) {
+                root.fingerReady = false;
+                fingerMessageTimeout.stop();
+                root.fingerMessage = "Too many tries. Use your password.";
+            } else if (++root.fingerErrors < 10) {
+                fingerRetry.restart();
+            } else {
+                root.fingerReady = false;
+            }
+        }
+    }
+
+    FileView {
+        id: fingerPam
+        path: "/etc/pam.d/quickshell-fingerprint"
+        blockLoading: true
+        printErrors: false
     }
 
     PamContext {
@@ -429,8 +527,10 @@ Scope {
 
     // Locked from the start: set up what lock() would have.
     Component.onCompleted: {
-        if (locked)
+        if (locked) {
             startAuth();
+            startFingerprint();
+        }
     }
 
     IpcHandler {
@@ -453,6 +553,7 @@ Scope {
             root.authState = "";
             root.previewing = !root.previewing;
             root.startAuth();
+            root.startFingerprint();
         }
     }
 
