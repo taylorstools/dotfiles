@@ -118,7 +118,7 @@ After turning Secure Boot on, clearing the TPM or replacing the board, make the 
 "$HOME/scripts/luks-tpm-pin.sh" --reenroll
 ```
 
-To see what is enrolled without changing anything, use `--status`.
+To replace the recovery key, for example after someone else has seen it, use `--new-recovery-key`. To see what is enrolled without changing anything, use `--status`.
 
 ## Manual Post-Install Steps
 

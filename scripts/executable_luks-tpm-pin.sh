@@ -60,6 +60,9 @@ Usage: luks-tpm-pin.sh [options]
                     unlocked with the PIN. Cannot be undone.
   --reenroll        Replace the TPM2 keyslot, with a new PIN, after turning
                     Secure Boot on, clearing the TPM or replacing the board
+  --new-recovery-key
+                    Replace the recovery key, and offer to save the new one.
+                    The old one is only removed once the new one is confirmed.
   --status          Report what is enrolled; change nothing
   --device <path>   LUKS device (skips the interactive chooser)
   --norebuild       Do not nixos-rebuild at the end of --enable
@@ -75,6 +78,7 @@ while [[ $# -gt 0 ]]; do
     --enable)    ACTION="enable"; shift ;;
     --finish)    ACTION="finish"; shift ;;
     --reenroll)  ACTION="reenroll"; shift ;;
+    --new-recovery-key) ACTION="new-recovery-key"; shift ;;
     --status)    ACTION="status"; shift ;;
     --device)    [[ $# -ge 2 ]] || usage; DEVICE="$2"; shift 2 ;;
     --norebuild) NOREBUILD=true; shift ;;
@@ -315,11 +319,13 @@ save_recovery_key() {
   done
 }
 
-# Whether a typed key opens one of the recovery keyslots. Never the other
-# slots: the point is to prove this is the recovery key.
+# Whether a typed key opens one of the recovery keyslots, or only the slot in
+# NEW_SLOT while a key is being replaced. Never the other slots: the point is
+# to prove this is the recovery key.
+NEW_SLOT=""
 recovery_key_opens() {
   local key="$1" slot
-  for slot in $(token_slots systemd-recovery); do
+  for slot in ${NEW_SLOT:-$(token_slots systemd-recovery)}; do
     if printf '%s' "$key" | sudo cryptsetup open --test-passphrase \
         --disable-external-tokens --key-slot "$slot" --key-file - "$DEVICE" 2>/dev/null; then
       return 0
@@ -366,15 +372,19 @@ ask_recovery_key() {
   return 1
 }
 
+# Add a recovery key next to whatever is there and confirm it. Fails, with the
+# new slot left in NEW_SLOT if there is one, when it was not confirmed.
 enroll_recovery_key() {
-  local key
-  info "Adding a recovery key. Enter the current LUKS passphrase when asked."
+  local key before
+  before=$(token_slots systemd-recovery)
+  info "Adding a recovery key. If asked, enter the current LUKS passphrase or recovery key."
   # Only the key itself goes to stdout; the text around it goes to stderr.
-  key=$(sudo systemd-cryptenroll --recovery-key "$DEVICE" | tee /dev/tty)
+  key=$(sudo systemd-cryptenroll --recovery-key "$DEVICE" | tee /dev/tty) || return 1
   read_header
-  if [[ -z "$(token_slots systemd-recovery)" ]]; then
-    error "No recovery keyslot in the header after enrolling one. Aborting."
-    exit 1
+  NEW_SLOT=$(comm -13 <(sort <<<"$before") <(token_slots systemd-recovery | sort))
+  if [[ -z "$NEW_SLOT" ]]; then
+    error "No new recovery keyslot in the header after enrolling one."
+    return 1
   fi
 
   echo
@@ -387,19 +397,24 @@ enroll_recovery_key() {
     warn "Anyone who can read that file and has this laptop or its disk can open it."
     key=$(grep -m1 -oE "$KEY_PATTERN" "$SAVED_FILE") || key=""
     if ! recovery_key_opens "$key"; then
-      error "The key in that file does not open $DEVICE. Nothing else was changed; run --enable again."
-      exit 1
+      error "The key in that file does not open $DEVICE."
+      return 1
     fi
     accept_recovery_key "$key"
-    return
+  else
+    read -rp "Press Enter once you have saved it yourself. The screen will be cleared. " _
+    # So the key has to come from wherever it was saved.
+    printf '\033[H\033[2J\033[3J'
+
+    info "Now type it back from where you saved it."
+    ask_recovery_key || return 1
   fi
+  NEW_SLOT=""
+}
 
-  read -rp "Press Enter once you have saved it yourself. The screen will be cleared. " _
-  # So the key has to come from wherever it was saved.
-  printf '\033[H\033[2J\033[3J'
-
-  info "Now type it back from where you saved it."
-  if ! ask_recovery_key; then
+# enroll_recovery_key for --enable, where the passphrase is still there.
+require_new_recovery_key() {
+  if ! enroll_recovery_key; then
     error "The recovery key was not confirmed, so nothing else was changed."
     error "The current passphrase still works. Run --enable again to try the key again or replace it."
     exit 1
@@ -409,7 +424,7 @@ enroll_recovery_key() {
 # A confirmed recovery key in KEY_FILE, made now if there is none.
 ensure_recovery_key() {
   if [[ -z "$(token_slots systemd-recovery)" ]]; then
-    enroll_recovery_key
+    require_new_recovery_key
     return
   fi
 
@@ -424,7 +439,7 @@ ensure_recovery_key() {
   gum confirm "Remove the recovery key you can't confirm and make a new one?" || exit 1
   sudo systemd-cryptenroll --wipe-slot=recovery "$DEVICE"
   read_header
-  enroll_recovery_key
+  require_new_recovery_key
 }
 
 #endregion
@@ -536,6 +551,7 @@ do_enable() {
   if [[ -n "$(token_slots systemd-tpm2)" && -z "$(pinless_tpm_slots)" \
         && -n "$(token_slots systemd-recovery)" ]]; then
     info "A recovery key and a TPM2 + PIN keyslot are already enrolled; keeping both."
+    info "To replace the recovery key and save the new one, use --new-recovery-key."
   else
     ensure_recovery_key
     if [[ -n "$(token_slots systemd-tpm2)" && -z "$(pinless_tpm_slots)" ]]; then
@@ -655,6 +671,34 @@ do_reenroll() {
 
 #endregion
 
+#region New recovery key
+
+do_new_recovery_key() {
+  local old
+  refuse_clevis
+  old=$(token_slots systemd-recovery | join_slots)
+
+  if ! enroll_recovery_key; then
+    if [[ -n "$NEW_SLOT" ]]; then
+      sudo systemd-cryptenroll --wipe-slot="$NEW_SLOT" "$DEVICE"
+    fi
+    error "The new recovery key was not confirmed, so it was not kept. Nothing else changed${old:+, and the old one still works}."
+    exit 1
+  fi
+
+  if [[ -n "$old" ]]; then
+    sudo systemd-cryptenroll --wipe-slot="$old" "$DEVICE"
+  fi
+  read_header
+  echo
+  info "New recovery key in slot $(token_slots systemd-recovery | join_slots).${old:+ The old one no longer opens the disk.}"
+  if compgen -G "$BACKUP_DIR/*" >/dev/null; then
+    warn "$BACKUP_DIR has LUKS header backups. Any made while the old key was enrolled still open with it."
+  fi
+}
+
+#endregion
+
 #region Main
 
 gum style \
@@ -669,6 +713,7 @@ case "$ACTION" in
   enable)   do_enable ;;
   finish)   do_finish ;;
   reenroll) do_reenroll ;;
+  new-recovery-key) do_new_recovery_key ;;
   *)
     if print_status; then
       echo
