@@ -48,7 +48,7 @@ fi
 ACTION=""
 DEVICE=""
 NOREBUILD=false
-MIN_PIN_LENGTH=6
+MIN_PIN_LENGTH=4
 
 usage() {
   cat >&2 <<'USAGE'
