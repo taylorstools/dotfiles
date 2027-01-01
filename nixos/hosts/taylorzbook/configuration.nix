@@ -24,9 +24,11 @@
       rocm.enable = true;
     };
 
-    # Stock voltage until tested: raise a few at a time (10 is an offset of
-    # -10). Power limits are left to HP's firmware.
-    amdUndervolt.coMagnitude = 0;
+    # An offset of -20. Core 1 is the weak one: in mprime (AVX-512, that core
+    # alone) -23 passed 3 hours, -24 failed after 42 min and -28 after 3 min.
+    # -20 passed the same test and leaves some margin. Power limits are left
+    # to HP's firmware.
+    amdUndervolt.coMagnitude = 20;
 
     davinci.enable = true;
 
