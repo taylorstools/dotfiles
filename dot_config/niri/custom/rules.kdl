@@ -13,8 +13,8 @@ layer-rule {
     place-within-backdrop true
 }
 
-// Typing in the overview goes to the shell, which opens the launcher with it
-// (.quickshell/Launcher/Launcher.qml).
+// Typing in the overview goes to the shell's app search there
+// (.quickshell/Launcher/OverviewSearch.qml).
 layer-rule {
     match namespace="^qstest:overview-keys$"
     focus-on-type-in-overview true

@@ -27,6 +27,10 @@ Singleton {
     readonly property real launcherHeight: 552
     readonly property int launcherVisibleRows: 10      // launcher PageUp/PageDown step
 
+    // App search in niri's overview (Launcher/OverviewSearch.qml)
+    readonly property real overviewSearchWidth: 640
+    readonly property int overviewSearchResults: 5     // tiles in its one row
+
     // OSD (volume / brightness / mic)
     readonly property real osdWidth: 280
     // Toasts share the OSD's pill and spot; they stay up longer and grow to

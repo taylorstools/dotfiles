@@ -24,6 +24,21 @@
     enablePam = false;
   };
 
+  # Ask for the TPM's PIN at boot rather than a LUKS passphrase. It only takes
+  # effect once a TPM keyslot is enrolled with systemd-cryptenroll
+  # --tpm2-with-pin=yes; until then, and if the TPM fails, the initrd asks for
+  # a passphrase or recovery key. Here and not in disko.nix, which `update`
+  # overwrites from /etc/nixos.
+  boot.initrd.luks.devices.cryptroot.crypttabExtraOpts = [ "tpm2-device=auto" ];
+
+  # Five wrong PINs, then the recovery key prompt. Through the libcryptsetup
+  # token plugin, which systemd tries first, a wrong PIN is asked for again
+  # forever and the recovery key never gets its turn.
+  boot.initrd.systemd.services."systemd-cryptsetup@cryptroot" = {
+    overrideStrategy = "asDropin";
+    environment.SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE = "0";
+  };
+
   # Power off at 5% rather than the default 2%: this model has been reported
   # to cut out abruptly at 2%. The action is the default HybridSleep, which
   # falls back to a power off because ZFS rules out hibernating.

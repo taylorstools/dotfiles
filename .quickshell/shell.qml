@@ -74,6 +74,7 @@ ShellRoot {
     }
 
     Launcher {}
+    OverviewSearch {}
     Runner {}
     WindowSwitcher {}
     ClipboardPanel {}

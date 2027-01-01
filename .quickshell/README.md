@@ -40,6 +40,7 @@ else goes through `qs ipc call <target> <function>`; `qs ipc show` lists them.
 | `Bar/` | Bottom bar: workspaces, running apps, clock, tray, battery, status icons |
 | `Dock/Dock.qml` | Dock; pin from the launcher or taskbar right-click |
 | `Launcher/Launcher.qml` | App search; IPC `launcher` |
+| `Launcher/OverviewSearch.qml` | App search in niri's overview (tap Super, then type) |
 | `Runner/Runner.qml` | Win+R-style runner; IPC `runner` |
 | `Switcher/WindowSwitcher.qml` | Mod+Tab window switcher with hint letters and search; IPC `switcher` |
 | `Clipboard/` | Clipboard history with search and pins; pastes with wtype; IPC `clipboard` |

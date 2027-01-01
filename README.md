@@ -83,9 +83,9 @@ Every host encrypts its root with LUKS2. How you get past that at boot differs b
 | Host | Unlock | Why |
 | --- | --- | --- |
 | `livingroompc`, `bedroompc` | Clevis: Tang + TPM2 (PCR 0+7) | HTPCs across the room, no LUKS prompt. Tang means the disk only opens on the home network, the TPM half that it only opens inside this machine's signed boot |
-| `taylorpc` | Passphrase at a Plymouth prompt | Laptop that leaves the house, so the disk should not open itself |
+| `taylorpc` | TPM2 + PIN at a Plymouth prompt, with a recovery key as the fallback | Laptop that leaves the house, so the disk should not open itself. The PIN only works with this laptop's TPM, which limits guesses, so it can be short |
 
-A fresh install always starts on the passphrase: `install.sh` formats the volume with a passphrase keyslot and nothing else. On the laptop that is the final state and there is nothing more to do. The Plymouth graphical passphrase prompt is the fallback on the HTPCs whenever Clevis cannot unlock.
+A fresh install always starts on the passphrase: `install.sh` formats the volume with a passphrase keyslot and nothing else. Each machine then needs its own script, below. The Plymouth graphical passphrase prompt is the fallback on the HTPCs whenever Clevis cannot unlock.
 
 ### Network-bound unlock (HTPCs)
 
@@ -95,9 +95,34 @@ On the HTPCs, run the below script only after enrolling Secure Boot keys and ena
 "$HOME/scripts/luks-clevis-autounlock.sh" --enable
 ```
 
+### TPM2 + PIN unlock (taylorpc)
+
+1. Add a recovery key and a TPM keyslot with a PIN. Save the recovery key somewhere that is not the laptop; the script asks for it back.
+
+   ```sh
+   "$HOME/scripts/luks-tpm-pin.sh" --enable
+   ```
+
+2. Reboot and unlock with the PIN.
+3. Remove the install passphrase. Until this is done, the disk can still be opened with it, without the TPM.
+
+   ```sh
+   "$HOME/scripts/luks-tpm-pin.sh" --finish
+   ```
+
+After five wrong PINs, or if the TPM can't be used, the prompt takes the recovery key instead. It looks the same, because the splash shows no prompt text.
+
+After turning Secure Boot on, clearing the TPM or replacing the board, make the TPM keyslot again. This needs the recovery key:
+
+```sh
+"$HOME/scripts/luks-tpm-pin.sh" --reenroll
+```
+
+To see what is enrolled without changing anything, use `--status`.
+
 ## Manual Post-Install Steps
 
-What is left once the system is otherwise finished, meaning Secure Boot keys enrolled and, on the HTPCs, network-bound unlock set up.
+What is left once the system is otherwise finished, meaning Secure Boot keys enrolled and, on the HTPCs, network-bound unlock set up, or on the laptop, TPM2 + PIN unlock.
 
 ### Reconnect the backup (all hosts)
 
@@ -134,7 +159,7 @@ After a restore without `--from`, the keyring, wallet and Sunshine steps below s
 
 ### Login keyring (taylorpc)
 
-`taylorpc` is setup so that the LUKS passphrase is treated like the login password for the computer on cold boots/reboots. When the passphrase is entered, the system boots to the desktop without another lockscreen to authenticate against. Because of this, there is no lock screen to unlock a keyring. As a result, the login and default keyring on the laptop should be blank (on a new PC, opening an app like Google Chrome or Bitwarden should prompt to create the keyring password for the first time). If one is accidentally set, it can be deleted like so:
+`taylorpc` is setup so that the LUKS PIN is treated like the login password for the computer on cold boots/reboots. When the PIN is entered, the system boots to the desktop without another lockscreen to authenticate against. Because of this, there is no lock screen to unlock a keyring. As a result, the login and default keyring on the laptop should be blank (on a new PC, opening an app like Google Chrome or Bitwarden should prompt to create the keyring password for the first time). If one is accidentally set, it can be deleted like so:
 
 ```sh
 rm -f ~/.local/share/keyrings/login.keyring ~/.local/share/keyrings/user.keystore
@@ -194,7 +219,7 @@ To try them without locking the session, open the lock screen preview. An enroll
 qs ipc call lock preview
 ```
 
-Fingerprints only unlock the lock screen. `sudo` and the LUKS passphrase at boot don't use them.
+Fingerprints only unlock the lock screen. `sudo` and the LUKS PIN at boot don't use them.
 
 ## Per-host configuration files
 

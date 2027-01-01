@@ -275,7 +275,7 @@ Scope {
         // Above windows, and fixed on screen in niri's overview.
         WlrLayershell.layer: WlrLayer.Top
         // In the overview it takes the keyboard outright, or typing would go to
-        // the launcher (Launcher.qml's overview-keys window).
+        // the app search (OverviewSearch.qml's overview-keys window).
         WlrLayershell.keyboardFocus: {
             if (!root.shown)
                 return WlrKeyboardFocus.None;

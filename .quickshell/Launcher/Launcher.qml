@@ -11,8 +11,8 @@ import qs.Widgets
 //   qs ipc -p <this folder> call launcher toggle      (or ./run.sh launcher)
 // Type to filter, Up/Down (or Tab/Shift+Tab) to move, Enter to launch,
 // Esc or a click outside to close. Right-click an app to pin it to the dock.
-// Opens on the monitor niri has focused. Typing in niri's overview opens it too,
-// with what was typed; emptying the search then goes back to the overview.
+// Opens on the monitor niri has focused. Typing in niri's overview has a search
+// of its own (OverviewSearch.qml).
 Scope {
     id: root
 
@@ -34,27 +34,23 @@ Scope {
     }
 
     property string query: ""
-    // Opened by typing in the overview.
-    property bool fromOverview: false
     // The app whose right-click menu is open, and where it was clicked.
     property var menuEntry: null
     property point menuPos
     readonly property var results: Apps.search(query)
 
-    function show(typed) {
+    function show() {
         const screens = Array.from(Quickshell.screens);
         const target = screens.find(s => s.name === Niri.focusedOutput) ?? screens[0];
         if (target)
             launcherWindow.screen = target;
-        fromOverview = !!typed;
-        searchInput.text = typed ?? "";
+        searchInput.text = "";
         resultList.currentIndex = 0;
         shown = true;
     }
 
     function hide() {
         menuEntry = null;
-        fromOverview = false;
         shown = false;
     }
 
@@ -73,87 +69,6 @@ Scope {
         // So the new window is what you see, not the overview around it.
         if (Niri.overviewOpen)
             Niri.action("CloseOverview");
-    }
-
-    // A key that reached the overview's window below. False if it isn't one to
-    // open the launcher with.
-    function overviewKey(event) {
-        const text = event.text;
-        const shortcut = event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier);
-
-        if (shortcut || text < " " || text === "\x7f")
-            return shown;
-        // The launcher takes the keyboard a moment after it opens, so a fast
-        // typist's next keys still land here.
-        if (shown)
-            searchInput.insert(searchInput.cursorPosition, text);
-        else if (text !== " ")
-            show(text);
-        return shown;
-    }
-
-    Connections {
-        target: Niri
-        function onOverviewOpenChanged() {
-            if (!Niri.overviewOpen && root.fromOverview)
-                root.hide();
-        }
-    }
-
-    // Typing in niri's overview: the overview keeps the keyboard (and its own
-    // keys) until something is typed, then niri focuses this invisible window
-    // and sends it that key (focus-on-type-in-overview in rules.kdl). One per
-    // screen, as niri looks on the active output. niri only leaves again when
-    // the window stops asking for the keyboard, so it does once the launcher
-    // has it, and for a moment after a key that doesn't open the launcher.
-    Variants {
-        model: Quickshell.screens
-
-        PanelWindow {
-            required property var modelData
-
-            screen: modelData
-            anchors {
-                top: true
-                left: true
-            }
-            implicitWidth: 1
-            implicitHeight: 1
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-            mask: Region {}
-
-            WlrLayershell.namespace: "qstest:overview-keys"
-            WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.keyboardFocus: ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-
-            readonly property bool ready: Niri.overviewOpen && !searchInput.activeFocus && !letGo.running
-            // Qt only gives a window's items the focus a moment after niri
-            // does, and drops keys until then: the first letter typed. So
-            // they get it in advance.
-            onReadyChanged: {
-                if (ready) {
-                    keyCatcher.Window.contentItem.forceActiveFocus();
-                    keyCatcher.forceActiveFocus();
-                }
-            }
-
-            // Long enough for niri to see both changes, not just the last.
-            Timer {
-                id: letGo
-                interval: 50
-            }
-
-            Item {
-                id: keyCatcher
-                focus: true
-                Keys.onPressed: event => {
-                    event.accepted = true;
-                    if (!root.overviewKey(event))
-                        letGo.restart();
-                }
-            }
-        }
     }
 
     IpcHandler {
@@ -302,8 +217,6 @@ Scope {
                         root.menuEntry = null;
                         root.query = text;
                         resultList.currentIndex = 0;
-                        if (text === "" && root.fromOverview)
-                            root.hide();
                     }
 
                     Keys.onPressed: event => {
