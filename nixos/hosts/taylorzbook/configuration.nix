@@ -36,6 +36,12 @@
   # The firmware has Thunderbolt docks wait for approval, which boltd gives.
   services.hardware.bolt.enable = true;
 
+  # The firmware leaves PCIe power saving (ASPM) on for the MediaTek wifi
+  # card, which is known to make it unreliable; here it kept losing the 6 GHz
+  # access point. Linux has no ASPM control on this model, so the driver's own
+  # switch is the one that works, not pcie_aspm=off.
+  boot.extraModprobeConfig = "options mt7925e disable_aspm=1";
+
   myOptions = {
     nvidia.mode = "disabled";
 

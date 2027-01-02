@@ -7,10 +7,10 @@ import qs.Services
 import qs.Widgets
 
 // Port of Taylor's old BetterRunningApps plugin, styled like Windows 11's
-// taskbar: each app is as wide as its title needs, up to fullTitleWidth. As
-// more windows open the longest titles shrink first (and fade out at the end)
-// so the strip stays inside its budget, and below minTitleWidth the pills drop
-// to icon-only.
+// taskbar, except that every app is the same width, however short its title
+// (Taylor's choice). As more windows open they all shrink together so the strip
+// stays inside its budget, and below minTitleWidth the pills drop to icon-only.
+// Titles that don't fit fade out at the end.
 //
 // What changed from the plugin:
 //  - Windows come straight from niri's IPC (Services/Niri.qml) instead of
@@ -57,10 +57,8 @@ Item {
     // The icon and title sit near the middle of the space above the mark:
     // centred exactly they looked a little high, so 1px lower (Taylor's call).
     readonly property real contentOffset: Theme.snap(-indicatorHeight / 2 + 1)
-    // A pill is iconAreaWidth plus its title area. titleChrome is the part of
-    // the title area that isn't text (2px of it slack for rounding).
+    // A pill is iconAreaWidth plus its title area.
     readonly property real iconAreaWidth: 24 + Theme.spacingXS
-    readonly property real titleChrome: pillPadding * 2 + appIconSize + titleGap - iconAreaWidth + 2
 
     // Window data
 
@@ -115,49 +113,17 @@ Item {
         return screenW * maxWidthFraction - reservedBarWidth;
     }
 
-    FontMetrics {
-        id: titleMetrics
-        font.family: Theme.fontFamily
-        font.weight: Theme.fontWeight
-        font.pixelSize: Theme.barTextSize(root.barThickness)
-    }
-
     function titleOf(windowData) {
         return windowData?.title || "(Unnamed)";
     }
 
-    // The title area each pill would like, by model key.
-    readonly property var wantedTitleWidths: {
-        // advanceWidth() is a plain call, so name the font here to measure
-        // again when it changes.
-        titleMetrics.font;
-        const wanted = {};
-        const add = (key, windowData) => {
-            wanted[key] = Math.min(fullTitleWidth, Math.ceil(titleMetrics.advanceWidth(titleOf(windowData))) + titleChrome);
-        };
-        if (groupByApp)
-            groupedWindows.forEach(g => add(g.appId, g.windows[0]));
-        else
-            sortedWindows.forEach(w => add(w.id, w));
-        return wanted;
-    }
-
-    // The widest title area that keeps the strip inside the budget. Titles
-    // shorter than it keep their own width and leave the rest to longer ones.
-    function titleCapFor(budget) {
+    // Every pill's title area: fullTitleWidth, or an even share of the budget.
+    function titleWidthFor(budget) {
         if (windowCount === 0)
             return 0;
         if (budget <= 0)
             return fullTitleWidth;
-        const widths = Object.values(wantedTitleWidths).sort((a, b) => a - b);
-        let room = budget - horizontalPadding * 2 - widths.length * iconAreaWidth;
-        for (let i = 0; i < widths.length; i++) {
-            const share = room / (widths.length - i);
-            if (widths[i] > share)
-                return share;
-            room -= widths[i];
-        }
-        return fullTitleWidth;
+        return Math.min(fullTitleWidth, (budget - horizontalPadding * 2) / windowCount - iconAreaWidth);
     }
 
     // The settings budget is a ceiling; the bar's allotment can only tighten it.
@@ -167,24 +133,19 @@ Item {
         return availableWidth > 0 ? Math.min(availableWidth, allottedPrimarySize) : allottedPrimarySize;
     }
 
-    readonly property real titleCap: titleCapFor(layoutBudget)
-    readonly property bool labelsVisible: windowCount > 0 && titleCap >= minTitleWidth
+    readonly property real titleWidth: titleWidthFor(layoutBudget)
+    readonly property bool labelsVisible: windowCount > 0 && titleWidth >= minTitleWidth
     // Icon-only pills, squeezed down to 24 when there are a great many.
     readonly property real iconOnlyWidth: {
         const room = layoutBudget > 0 && windowCount > 0 ? (layoutBudget - horizontalPadding * 2) / windowCount : 32;
-        return floorToPixel(Math.max(24, Math.min(32, room)));
+        return Math.max(24, Math.min(32, room));
     }
-    readonly property real calculatedSize: modelKeys.reduce((sum, key) => sum + pillWidth(key), horizontalPadding * 2)
+    readonly property real pillWidth: floorToPixel(labelsVisible ? iconAreaWidth + Math.max(0, titleWidth) : iconOnlyWidth)
+    readonly property real calculatedSize: windowCount * pillWidth + horizontalPadding * 2
 
     // Whole physical pixels, so every pill's edges are sharp.
     function floorToPixel(value) {
         return Math.floor(value * Theme.dpr + 0.001) / Theme.dpr;
-    }
-
-    function pillWidth(key) {
-        if (!labelsVisible)
-            return iconOnlyWidth;
-        return floorToPixel(iconAreaWidth + Math.min(wantedTitleWidths[key] ?? 0, titleCap));
     }
 
     // Where the strip starts on the bar, to put the first pill on a whole
@@ -262,7 +223,7 @@ Item {
                         return appName + " (" + groupCount + " windows)";
                     return appName + (windowTitle ? " • " + windowTitle : "");
                 }
-                readonly property real visualWidth: root.pillWidth(modelData)
+                readonly property real visualWidth: root.pillWidth
 
                 implicitWidth: visualWidth
                 width: visualWidth

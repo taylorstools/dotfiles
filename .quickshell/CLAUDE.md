@@ -149,9 +149,9 @@ rows emit `clicked` and the code that uses them does the outer work.
   delegate (and lose hover state) whenever a title changes.
 - **Better Running Apps started as a port of Taylor's old plugin of that
   name** (the original is in git history under `dot_config/dms/plugins/`). `Bar.qml` passes the bar's real free space in as
-  `allottedPrimarySize`. Each pill is as wide as its title needs, up to
-  `runningAppsFullTitleWidth`; when space runs out the longest titles shrink
-  first (`titleCapFor`), then all go icon-only. Only the horizontal layout was ported. Its plugin
+  `allottedPrimarySize`. Every pill is the same width, however short its title (Taylor's choice;
+  widths that followed the title were tried in 2027-01): `runningAppsFullTitleWidth`
+  plus 28 for the icon, shrinking together when space runs out, then icon-only. Only the horizontal layout was ported. Its plugin
   settings are `Settings.runningApps*`, on the settings window's Taskbar page.
 - **The bar's buttons look like Windows 11's** (Taylor's choice from mockups,
   2027-01): rounded 6px highlights drawn inside each widget
