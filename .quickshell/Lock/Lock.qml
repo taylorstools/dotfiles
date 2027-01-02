@@ -58,8 +58,9 @@ Scope {
 
     // What the reader has to say, shown in the same place.
     property string fingerMessage: ""
-    // The reader has asked for a finger. Kept from one lock to the next, so
-    // the field's hint doesn't change each time the lock appears.
+    // The reader takes a finger: set at startup if any are enrolled
+    // (fingerProbe), then by PAM. Kept from one lock to the next, so the
+    // field's hint doesn't change each time the lock appears.
     property bool fingerReady: false
     property int fingerErrors: 0
 
@@ -476,6 +477,21 @@ Scope {
         printErrors: false
     }
 
+    // PAM only says the reader is ready some time after locking (longest on
+    // the first lock since boot, when fprintd has to start), so ask ahead of
+    // the first lock whether any fingers are enrolled.
+    Process {
+        id: fingerProbe
+        command: ["fprintd-list", Quickshell.env("USER") || ""]
+        stdout: StdioCollector {
+            // One " - #0: right-thumb" line per finger.
+            onStreamFinished: {
+                if (/^ - #\d+:/m.test(text))
+                    root.fingerReady = true;
+            }
+        }
+    }
+
     PamContext {
         id: pam
 
@@ -532,8 +548,10 @@ Scope {
         printErrors: false
     }
 
-    // Locked from the start: set up what lock() would have.
     Component.onCompleted: {
+        if (fingerPam.text() !== "")
+            fingerProbe.running = true;
+        // Locked from the start: set up what lock() would have.
         if (locked) {
             startAuth();
             startFingerprint();
