@@ -17,7 +17,7 @@ Item {
     property bool active: false
     signal clockClicked
 
-    readonly property real padding: Theme.widgetPadding
+    readonly property real padding: Theme.barButtonPadding
     readonly property bool compact: Config.clockCompactMode
 
     implicitWidth: clockColumn.implicitWidth + padding * 2
@@ -40,12 +40,21 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: mouse.containsMouse || root.active ? Theme.widgetHover : "transparent"
+        anchors.leftMargin: Theme.barHighlightInsetX
+        anchors.rightMargin: Theme.barHighlightInsetX
+        anchors.topMargin: Theme.barHighlightInsetY
+        anchors.bottomMargin: Theme.barHighlightInsetY
+        radius: Theme.barHighlightRadius
+        color: Theme.barHighlight(root.active, mouse.containsMouse)
+        border.width: root.active ? 1 : 0
+        border.color: Theme.barHighlightBorder
     }
 
     Column {
         id: clockColumn
         anchors.centerIn: parent
+        // 1 physical px up, measured: the text sat low in the highlight.
+        anchors.verticalCenterOffset: -1 / Theme.dpr
         spacing: 0
 
         readonly property real fontSize: Theme.barTextSize(root.barThickness)
@@ -74,11 +83,16 @@ Item {
             spacing: 0
             anchors.right: parent.right
 
+            // The first digit keeps its natural width: a narrow 1 centred in a
+            // full slot left a gap that pushed the time right of centre. It
+            // only changes with the hour, so nothing jiggles.
             Digit {
                 visible: clockColumn.hoursStr.length > 1
+                width: implicitWidth
                 text: clockColumn.hoursStr.charAt(0)
             }
             Digit {
+                width: clockColumn.hoursStr.length > 1 ? clockColumn.digitWidth : implicitWidth
                 text: clockColumn.hoursStr.length > 1 ? clockColumn.hoursStr.charAt(1) : clockColumn.hoursStr.charAt(0)
             }
             Glyph {

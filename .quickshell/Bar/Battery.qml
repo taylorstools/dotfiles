@@ -12,18 +12,26 @@ Item {
     property real barThickness: Theme.barThickness
     property var parentScreen: null
 
+    readonly property bool open: Popouts.batteryScreen !== null && Popouts.batteryScreen === parentScreen
     readonly property bool present: BatteryInfo.present
     readonly property real level: BatteryInfo.level
     readonly property bool charging: BatteryInfo.charging
     readonly property string icon: BatteryInfo.icon
 
     visible: present
-    implicitWidth: present ? row.implicitWidth + Theme.widgetPadding * 2 : 0
+    implicitWidth: present ? row.implicitWidth + Theme.barButtonPadding * 2 : 0
     implicitHeight: barThickness
 
     Rectangle {
         anchors.fill: parent
-        color: mouse.containsMouse || (Popouts.batteryScreen !== null && Popouts.batteryScreen === root.parentScreen) ? Theme.widgetHover : "transparent"
+        anchors.leftMargin: Theme.barHighlightInsetX
+        anchors.rightMargin: Theme.barHighlightInsetX
+        anchors.topMargin: Theme.barHighlightInsetY
+        anchors.bottomMargin: Theme.barHighlightInsetY
+        radius: Theme.barHighlightRadius
+        color: Theme.barHighlight(root.open, mouse.containsMouse)
+        border.width: root.open ? 1 : 0
+        border.color: Theme.barHighlightBorder
     }
 
     MouseArea {
@@ -37,21 +45,26 @@ Item {
     Row {
         id: row
         anchors.centerIn: parent
-        // Centre the ink, not the boxes: the battery glyphs (all of them,
-        // charging ones too) span 280–680 of Material Symbols' 960 grid, so
-        // the icon's square box has empty space on its left that pushed the
-        // visible content right of the hover/active highlight's centre.
-        anchors.horizontalCenterOffset: -Theme.snap(batteryIcon.width * 280 / 960 / 2)
-        // 1 apart (plus 2 physical px, measured), and
-        // the -4 icon offset.
-        spacing: 1 + 2 / Theme.dpr
+        // The text's box has a little blank after the "%", so 1 physical px to
+        // the right (measured) puts what you see in the middle.
+        anchors.horizontalCenterOffset: 1 / Theme.dpr
+        spacing: Theme.snap(6.7)
 
-        MaterialIcon {
-            id: batteryIcon
+        // As wide as the glyph looks: all the battery glyphs, charging ones
+        // too, span 280-680 of Material Symbols' 960 grid, and the blank beside
+        // them would push the contents off centre in the highlight.
+        Item {
             anchors.verticalCenter: parent.verticalCenter
-            name: root.icon
-            size: Theme.barIconSize(root.barThickness, false, -4)
-            color: root.level < 10 && !root.charging ? Theme.error : Theme.widgetText
+            width: Theme.snap(batteryIcon.size * 400 / 960)
+            height: batteryIcon.height
+
+            MaterialIcon {
+                id: batteryIcon
+                x: -Theme.snap(size * 280 / 960)
+                name: root.icon
+                size: Theme.barIconSize(root.barThickness, false, -4)
+                color: root.level < 10 && !root.charging ? Theme.error : Theme.widgetText
+            }
         }
 
         // Tabular digits, at least as wide as "00%",

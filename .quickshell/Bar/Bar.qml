@@ -133,8 +133,8 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 0
 
-        // No gaps: the widgets sit edge to edge, so an open widget and a
-        // hovered neighbour read as one highlight.
+        // No gaps: the widgets sit edge to edge, so every pixel is clickable.
+        // Their highlights are drawn a little inside them (Theme.barHighlight*).
         SystemTray {
             id: systemTray
             anchors.verticalCenter: parent.verticalCenter

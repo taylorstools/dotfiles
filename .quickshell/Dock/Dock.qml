@@ -7,8 +7,8 @@ import qs.Services
 import qs.Widgets
 
 // The dock: a vertical strip on the left
-// (or right), pinned apps first, a dot per open window beside the icon that
-// stretches for the focused app. Settings live on the settings window's Dock
+// (or right), pinned apps first, a dot per open window beside the icon, or one
+// line along the whole icon for the focused app. Settings live on the settings window's Dock
 // page.
 //   click        launch, or focus (click again to step through its windows)
 //   middle click open a new window
@@ -206,7 +206,9 @@ PanelWindow {
                     }
 
                     // Running dots in the padding between the icon and the
-                    // screen edge, as circles.
+                    // screen edge, as circles. For the focused app one line as
+                    // long as the icon looks (most have a clear margin) takes
+                    // their place: there's no room for dots beside it.
                     Column {
                         readonly property real dot: Math.max(4, root.iconSize * 0.1)
 
@@ -221,8 +223,9 @@ PanelWindow {
                                 required property int index
                                 readonly property real dot: Math.max(4, root.iconSize * 0.1)
 
+                                visible: index === 0 || !app.focused
                                 width: dot
-                                height: app.focused && index === 0 ? dot * 3 : dot
+                                height: app.focused && index === 0 ? Theme.snap(root.iconSize * 0.85) : dot
                                 radius: dot / 2
                                 color: app.focused && index === 0 ? Theme.primary : Theme.surfaceVariantText
 

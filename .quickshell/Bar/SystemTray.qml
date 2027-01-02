@@ -34,7 +34,14 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            color: chevronMouse.containsMouse || root.open ? Theme.widgetHover : "transparent"
+            anchors.leftMargin: Theme.barHighlightInsetX
+            anchors.rightMargin: Theme.barHighlightInsetX
+            anchors.topMargin: Theme.barHighlightInsetY
+            anchors.bottomMargin: Theme.barHighlightInsetY
+            radius: Theme.barHighlightRadius
+            color: Theme.barHighlight(root.open, chevronMouse.containsMouse)
+            border.width: root.open ? 1 : 0
+            border.color: Theme.barHighlightBorder
         }
 
         MaterialIcon {

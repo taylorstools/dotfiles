@@ -23,7 +23,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.cornerRadius / 2
-        color: mouse.containsMouse ? Theme.widgetHover : "transparent"
+        color: root.onBar ? Theme.barHighlight(false, mouse.containsMouse) : (mouse.containsMouse ? Theme.widgetHover : "transparent")
     }
 
     IconImage {

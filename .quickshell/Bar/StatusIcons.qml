@@ -41,7 +41,7 @@ Item {
         return audio.volume <= 0.33 ? "volume_down" : "volume_up";
     }
 
-    implicitWidth: row.implicitWidth + Theme.widgetPadding * 2
+    implicitWidth: row.implicitWidth + Theme.barButtonPadding * 2
     implicitHeight: barThickness
 
     PwObjectTracker {
@@ -50,13 +50,24 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: mouse.containsMouse || root.open ? Theme.widgetHover : "transparent"
+        anchors.leftMargin: Theme.barHighlightInsetX
+        anchors.rightMargin: Theme.barHighlightInsetX
+        anchors.topMargin: Theme.barHighlightInsetY
+        anchors.bottomMargin: Theme.barHighlightInsetY
+        radius: Theme.barHighlightRadius
+        color: Theme.barHighlight(root.open, mouse.containsMouse)
+        border.width: root.open ? 1 : 0
+        border.color: Theme.barHighlightBorder
     }
 
+    // Each icon's item is as wide as the glyph looks, without the blank beside
+    // it in Material Symbols' 960 grid (bluetooth spans 200-708, volume_up
+    // 120-840, wifi all of it), so the gaps are even and the three sit in the
+    // middle of the highlight. The narrower volume icons keep volume_up's place.
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: Theme.spacingXS
+        spacing: Theme.snap(9.5)
 
         MaterialIcon {
             visible: Network.icon !== ""
@@ -64,21 +75,27 @@ Item {
             size: root.iconSize
         }
 
-        MaterialIcon {
-            visible: root.btIcon !== ""
-            name: root.btIcon
-            size: root.iconSize
-            filled: root.btConnected
-            color: root.btConnected ? Theme.primary : Theme.widgetText
-        }
-
-        // The audio group: the icon 1 px in from each side.
         Item {
-            width: root.iconSize + 2
+            visible: root.btIcon !== ""
+            width: Theme.snap(root.iconSize * 508 / 960)
             height: root.iconSize
 
             MaterialIcon {
-                x: 1
+                // Plus 1 physical px, measured, to even the gaps.
+                x: -Theme.snap(root.iconSize * 200 / 960) - 1 / Theme.dpr
+                name: root.btIcon
+                size: root.iconSize
+                filled: root.btConnected
+                color: root.btConnected ? Theme.primary : Theme.widgetText
+            }
+        }
+
+        Item {
+            width: Theme.snap(root.iconSize * 720 / 960)
+            height: root.iconSize
+
+            MaterialIcon {
+                x: -Theme.snap(root.iconSize * 120 / 960)
                 name: root.volumeIcon
                 size: root.iconSize
             }

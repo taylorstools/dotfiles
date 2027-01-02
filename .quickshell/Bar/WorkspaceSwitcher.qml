@@ -37,7 +37,7 @@ Item {
 
                 Behavior on width {
                     NumberAnimation {
-                        duration: 150
+                        duration: Theme.animDuration
                         easing.type: Easing.OutCubic
                     }
                 }
@@ -58,7 +58,7 @@ Item {
 
                     Behavior on color {
                         ColorAnimation {
-                            duration: 150
+                            duration: Theme.animDuration
                         }
                     }
                 }

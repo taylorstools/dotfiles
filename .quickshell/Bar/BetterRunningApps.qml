@@ -1,14 +1,16 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import qs.Common
 import qs.Services
 import qs.Widgets
 
-// Port of Taylor's old BetterRunningApps plugin. Same adaptive-width behaviour:
-// every app shows its title, the title area shrinks (and elides) as more
-// windows open so the strip stays inside its budget, and below
-// minTitleWidth the pills drop to icon-only.
+// Port of Taylor's old BetterRunningApps plugin, styled like Windows 11's
+// taskbar: each app is as wide as its title needs, up to fullTitleWidth. As
+// more windows open the longest titles shrink first (and fade out at the end)
+// so the strip stays inside its budget, and below minTitleWidth the pills drop
+// to icon-only.
 //
 // What changed from the plugin:
 //  - Windows come straight from niri's IPC (Services/Niri.qml) instead of
@@ -42,17 +44,23 @@ Item {
     property real maxWidthFraction: (Number(Settings.runningAppsMaxWidthPercent) || 100) / 100  // fraction of the screen width running apps may occupy before shrinking
     property real reservedBarWidth: Settings.runningAppsReservedWidth      // additional px to subtract from the budget
 
-    // Pills sit edge to edge like the bar's right-side widgets, so the icon
-    // and title sit this much further in from the pill's left edge (whole
-    // physical px).
-    readonly property real contentShift: Theme.snap(2)
-    // The focus underline along each pill's bottom edge. The icon and title
-    // sit near the middle of the part of the pill above it: centred exactly
-    // they looked a little high, so 1px lower (Taylor's call).
-    readonly property real underlineHeight: 3
-    readonly property real contentOffset: Theme.snap(-underlineHeight / 2 + 1)
+    // Pills sit edge to edge like the bar's right-side widgets; this is the
+    // space from a pill's edge to its icon, and after its title.
+    readonly property real pillPadding: Theme.spacingS + Theme.barHighlightInsetX
+    readonly property real titleGap: 6
+    // How much of a cut-off title fades out.
+    readonly property real titleFade: 14
+    // The mark under each icon: the dock's round dot, or a short pill for the
+    // focused app, both centred on the same line.
+    readonly property real indicatorHeight: Theme.snap(3)
+    readonly property real indicatorDot: Theme.snap(4)
+    // The icon and title sit near the middle of the space above the mark:
+    // centred exactly they looked a little high, so 1px lower (Taylor's call).
+    readonly property real contentOffset: Theme.snap(-indicatorHeight / 2 + 1)
+    // A pill is iconAreaWidth plus its title area. titleChrome is the part of
+    // the title area that isn't text (2px of it slack for rounding).
     readonly property real iconAreaWidth: 24 + Theme.spacingXS
-    readonly property real iconOnlyWidth: 24
+    readonly property real titleChrome: pillPadding * 2 + appIconSize + titleGap - iconAreaWidth + 2
 
     // Window data
 
@@ -107,21 +115,49 @@ Item {
         return screenW * maxWidthFraction - reservedBarWidth;
     }
 
-    function titleBudgetFor(budget) {
+    FontMetrics {
+        id: titleMetrics
+        font.family: Theme.fontFamily
+        font.weight: Theme.fontWeight
+        font.pixelSize: Theme.barTextSize(root.barThickness)
+    }
+
+    function titleOf(windowData) {
+        return windowData?.title || "(Unnamed)";
+    }
+
+    // The title area each pill would like, by model key.
+    readonly property var wantedTitleWidths: {
+        // advanceWidth() is a plain call, so name the font here to measure
+        // again when it changes.
+        titleMetrics.font;
+        const wanted = {};
+        const add = (key, windowData) => {
+            wanted[key] = Math.min(fullTitleWidth, Math.ceil(titleMetrics.advanceWidth(titleOf(windowData))) + titleChrome);
+        };
+        if (groupByApp)
+            groupedWindows.forEach(g => add(g.appId, g.windows[0]));
+        else
+            sortedWindows.forEach(w => add(w.id, w));
+        return wanted;
+    }
+
+    // The widest title area that keeps the strip inside the budget. Titles
+    // shorter than it keep their own width and leave the rest to longer ones.
+    function titleCapFor(budget) {
         if (windowCount === 0)
             return 0;
         if (budget <= 0)
             return fullTitleWidth;
-        const fixed = horizontalPadding * 2;
-        return (budget - fixed) / windowCount - iconAreaWidth;
-    }
-
-    function stripSizeFor(budget) {
-        if (windowCount === 0)
-            return 0;
-        const rawTitle = titleBudgetFor(budget);
-        const perApp = rawTitle >= minTitleWidth ? (iconAreaWidth + Math.min(fullTitleWidth, Math.max(0, rawTitle))) : iconOnlyWidth;
-        return Math.round(windowCount * perApp + horizontalPadding * 2);
+        const widths = Object.values(wantedTitleWidths).sort((a, b) => a - b);
+        let room = budget - horizontalPadding * 2 - widths.length * iconAreaWidth;
+        for (let i = 0; i < widths.length; i++) {
+            const share = room / (widths.length - i);
+            if (widths[i] > share)
+                return share;
+            room -= widths[i];
+        }
+        return fullTitleWidth;
     }
 
     // The settings budget is a ceiling; the bar's allotment can only tighten it.
@@ -131,11 +167,30 @@ Item {
         return availableWidth > 0 ? Math.min(availableWidth, allottedPrimarySize) : allottedPrimarySize;
     }
 
-    readonly property real rawTitleBudget: titleBudgetFor(layoutBudget)
-    readonly property bool labelsVisible: windowCount > 0 && rawTitleBudget >= minTitleWidth
-    readonly property real effectiveTitleWidth: labelsVisible ? Math.min(fullTitleWidth, Math.max(0, rawTitleBudget)) : 0
-    readonly property real perAppWidth: labelsVisible ? (iconAreaWidth + effectiveTitleWidth) : iconOnlyWidth
-    readonly property int calculatedSize: stripSizeFor(layoutBudget)
+    readonly property real titleCap: titleCapFor(layoutBudget)
+    readonly property bool labelsVisible: windowCount > 0 && titleCap >= minTitleWidth
+    // Icon-only pills, squeezed down to 24 when there are a great many.
+    readonly property real iconOnlyWidth: {
+        const room = layoutBudget > 0 && windowCount > 0 ? (layoutBudget - horizontalPadding * 2) / windowCount : 32;
+        return floorToPixel(Math.max(24, Math.min(32, room)));
+    }
+    readonly property real calculatedSize: modelKeys.reduce((sum, key) => sum + pillWidth(key), horizontalPadding * 2)
+
+    // Whole physical pixels, so every pill's edges are sharp.
+    function floorToPixel(value) {
+        return Math.floor(value * Theme.dpr + 0.001) / Theme.dpr;
+    }
+
+    function pillWidth(key) {
+        if (!labelsVisible)
+            return iconOnlyWidth;
+        return floorToPixel(iconAreaWidth + Math.min(wantedTitleWidths[key] ?? 0, titleCap));
+    }
+
+    // Where the strip starts on the bar, to put the first pill on a whole
+    // physical pixel: a fading title is drawn through a texture, which blurs
+    // anywhere else.
+    readonly property real stripX: (parent ? parent.x : 0) + x
 
     implicitWidth: windowCount > 0 ? calculatedSize : 0
     implicitHeight: barThickness
@@ -182,7 +237,7 @@ Item {
 
     Row {
         anchors.left: parent.left
-        anchors.leftMargin: root.horizontalPadding
+        anchors.leftMargin: Theme.snap(root.stripX + root.horizontalPadding) - root.stripX
         anchors.verticalCenter: parent.verticalCenter
         spacing: 0
 
@@ -199,7 +254,7 @@ Item {
                 readonly property var windowData: isGrouped ? (groupData && groupData.windows.length > 0 ? groupData.windows[0] : null) : (Niri.windows[modelData] ?? null)
                 readonly property string appId: isGrouped ? String(modelData) : (windowData ? (windowData.app_id || "") : "")
                 readonly property bool isFocused: isGrouped ? (root.focusedAppId === appId) : (windowData ? windowData.is_focused : false)
-                readonly property string windowTitle: windowData ? (windowData.title || "(Unnamed)") : "(Unnamed)"
+                readonly property string windowTitle: root.titleOf(windowData)
                 readonly property int groupCount: isGrouped && groupData ? groupData.windows.length : 1
                 readonly property string appName: Apps.nameFor(appId)
                 readonly property string tooltipText: {
@@ -207,7 +262,7 @@ Item {
                         return appName + " (" + groupCount + " windows)";
                     return appName + (windowTitle ? " • " + windowTitle : "");
                 }
-                readonly property real visualWidth: root.perAppWidth
+                readonly property real visualWidth: root.pillWidth(modelData)
 
                 implicitWidth: visualWidth
                 width: visualWidth
@@ -223,27 +278,41 @@ Item {
                     }
                 }
 
-                Rectangle {
+                Item {
                     id: visualContent
                     anchors.fill: parent
-                    color: {
-                        if (delegateItem.isFocused)
-                            return mouseArea.containsMouse ? Theme.primarySelected : Theme.withAlpha(Theme.primary, 0.2);
-                        return mouseArea.containsMouse ? Theme.widgetHover : "transparent";
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.barHighlightInsetX
+                        anchors.rightMargin: Theme.barHighlightInsetX
+                        anchors.topMargin: Theme.barHighlightInsetY
+                        anchors.bottomMargin: Theme.barHighlightInsetY
+                        radius: Theme.barHighlightRadius
+                        color: Theme.barHighlight(delegateItem.isFocused, mouseArea.containsMouse)
+                        border.width: delegateItem.isFocused ? 1 : 0
+                        border.color: Theme.barHighlightBorder
                     }
 
                     Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: root.underlineHeight
-                        color: delegateItem.isFocused ? Theme.primary : Theme.withAlpha(Theme.primary, 0.2)
+                        x: iconImg.x + (iconImg.width - width) / 2
+                        y: parent.height - Theme.snap(4) - (root.indicatorHeight + height) / 2
+                        width: delegateItem.isFocused ? Theme.snap(15) : root.indicatorDot
+                        height: delegateItem.isFocused ? root.indicatorHeight : root.indicatorDot
+                        radius: height / 2
+                        color: delegateItem.isFocused ? Theme.primary : Theme.surfaceVariantText
+
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: Theme.animShort
+                            }
+                        }
                     }
 
                     IconImage {
                         id: iconImg
                         anchors.left: parent.left
-                        anchors.leftMargin: root.labelsVisible ? Theme.spacingXS + root.contentShift : Math.max(0, (delegateItem.visualWidth - width) / 2)
+                        anchors.leftMargin: root.labelsVisible ? root.pillPadding : Math.max(0, (delegateItem.visualWidth - width) / 2)
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.verticalCenterOffset: root.contentOffset
                         implicitSize: root.appIconSize
@@ -272,11 +341,13 @@ Item {
                         color: Theme.widgetText
                     }
 
+                    // Window count, on the icon's top right corner, clear of
+                    // the mark under it.
                     Rectangle {
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.rightMargin: -2
-                        anchors.bottomMargin: -2
+                        anchors.right: iconImg.right
+                        anchors.top: iconImg.top
+                        anchors.rightMargin: -5
+                        anchors.topMargin: -3
                         width: 14
                         height: 14
                         radius: 7
@@ -292,17 +363,55 @@ Item {
                         }
                     }
 
-                    StyledText {
-                        anchors.left: iconImg.right
-                        anchors.leftMargin: Theme.spacingXS
-                        anchors.right: parent.right
-                        anchors.rightMargin: Theme.spacingS
-                        anchors.verticalCenter: iconImg.verticalCenter
+                    // The title. One that doesn't fit fades out at the end
+                    // instead of ending in "...".
+                    Item {
+                        id: titleBox
+
+                        readonly property bool cutOff: title.implicitWidth > width
+
+                        x: Theme.snap(root.pillPadding + root.appIconSize + root.titleGap)
+                        width: Math.max(0, Theme.snap(delegateItem.visualWidth - x - root.pillPadding))
+                        height: parent.height
                         visible: root.labelsVisible
-                        text: delegateItem.windowTitle
-                        font.pixelSize: Theme.barTextSize(root.barThickness)
-                        elide: Text.ElideRight
-                        maximumLineCount: 1
+                        clip: true
+
+                        StyledText {
+                            id: title
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: root.contentOffset
+                            text: delegateItem.windowTitle
+                            textFormat: Text.PlainText
+                            font.pixelSize: Theme.barTextSize(root.barThickness)
+                            maximumLineCount: 1
+                        }
+
+                        layer.enabled: cutOff && width > 0
+                        layer.effect: MultiEffect {
+                            maskEnabled: true
+                            maskSource: fadeMask
+                            maskThresholdMin: 0.5
+                            maskSpreadAtMin: 1
+                        }
+                    }
+
+                    Rectangle {
+                        id: fadeMask
+                        width: titleBox.width
+                        height: titleBox.height
+                        visible: false
+                        layer.enabled: titleBox.layer.enabled
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop {
+                                position: Math.max(0, 1 - root.titleFade / Math.max(1, titleBox.width))
+                                color: "white"
+                            }
+                            GradientStop {
+                                position: 1
+                                color: "transparent"
+                            }
+                        }
                     }
                 }
 

@@ -68,6 +68,15 @@ Singleton {
         return withAlpha(blended, Math.max(0.3, blended.a));
     }
     readonly property color primarySelected: withAlpha(primary, 0.3)
+    // The taskbar's highlights: soft neutral greys like Windows 11's, not the
+    // primary tint the panels use. "Selected" is the focused app, or a widget
+    // whose flyout is open.
+    readonly property color barHighlightBorder: withAlpha(surfaceText, 0.17)
+    function barHighlight(selected, hovered) {
+        if (selected)
+            return withAlpha(surfaceText, hovered ? 0.14 : 0.1);
+        return hovered ? withAlpha(surfaceText, 0.07) : "transparent";
+    }
     // The border of every panel and flyout (not the taskbar), from
     // Settings > Appearance; primary at 80% by default.
     readonly property color blurBorder: {
@@ -123,6 +132,13 @@ Singleton {
     // Widget padding: 6 scaled by widgetThickness / 30,
     // snapped to physical pixels (5.33 on your screen).
     readonly property real widgetPadding: snap(6 * widgetThickness / 30)
+    // Each highlight is a rounded box this far inside its widget. The widgets
+    // themselves still sit edge to edge, so clicks have no gaps.
+    readonly property real barHighlightInsetX: snap(1)
+    readonly property real barHighlightInsetY: snap(3)
+    readonly property real barHighlightRadius: cornerRadius / 2
+    // Padding beside the contents of a widget with a highlight.
+    readonly property real barButtonPadding: snap(7)
     // Gap between the bar's ends and its first/last widget.
     readonly property real barEdgeMargin: 4
 

@@ -110,7 +110,7 @@ shell is left in the system or the dotfiles.
 | `Switcher/WindowSwitcher.qml` | Mod+Tab window switcher, port of `~/scripts/niri_window-switcher.sh` (deleted; in git history): windows from `Niri.sortedWindows`, workspace gutter, a dot on the window you came from, one hint letter per window (app name first, then title, then any free key; kept per niri session in `$XDG_RUNTIME_DIR/qstest-switcher-letters.<socket>.json`), `/` for in-order fuzzy search, Delete closes, Esc quits. Closes when another real window gets focus (taking the keyboard reports focus on no window, which doesn't count). IPC target `switcher` |
 | `Runner/runner-helper.sh` | The script's shell parts kept as-is: `list-dir`, `list-below` (fd), `dir`, `kind` (the xed/VSCodium text check), `run` (Alt+Enter rules) |
 | `Osd/Osd.qml` | Bottom-center OSD for volume, brightness and mic mute; reacts to level changes from any source, quiet while the control center is open, and for 1 s after startup or a device switch; `Brightness.set(v, false)` changes the level without it (`Idle.qml`'s dimming). Also toasts: scripts' short messages in the same pill and spot, sized to the text (`Config.toastMaxWidth`), 3 s, never in the notification tray; IPC target `toast` (`info`/`warn`/`error <text>`, `icon <material icon> <text>`), used by the refresh-rate and scale scripts |
-| `Dock/Dock.qml` | Per-screen vertical dock (left or right, 30px icons, 8px spacing, 1px border in the panel border colour, circle indicators; attached to its screen edge: the panel reaches `overshoot` (`flyoutRadius` + 1) past it, so the corners and border on that side are off screen, like the attached flyouts, auto-hide via an input `mask` that shrinks to a 2px edge strip, also shown during niri overview); tooltips via `Widgets/Tooltip.qml`, right-click menu via `Bar/ContextMenu.qml`. Settings page: Dock |
+| `Dock/Dock.qml` | Per-screen vertical dock (left or right, 30px icons, 8px spacing, 1px border in the panel border colour, circle indicators, a dot per window, and one line along the whole icon instead for the focused app; attached to its screen edge: the panel reaches `overshoot` (`flyoutRadius` + 1) past it, so the corners and border on that side are off screen, like the attached flyouts, auto-hide via an input `mask` that shrinks to a 2px edge strip, also shown during niri overview); tooltips via `Widgets/Tooltip.qml`, right-click menu via `Bar/ContextMenu.qml`. Settings page: Dock |
 | `Services/ClipboardHistory.qml` + `Clipboard/clip-helper.sh` | Clipboard history: `wl-paste --watch` runs the helper per copy (skips `CLIPBOARD_STATE=sensitive`), files + `index.json` in `~/.local/state/qstest/clipboard`, dedupe by sha1, 100 unpinned / 5 MB. Paste = copy, close, 200 ms, then Ctrl+V (Ctrl+Shift+V for terminals) via `wtype` only; without wtype it only copies. Clear-at-login uses a marker in `$XDG_RUNTIME_DIR` so config reloads don't clear |
 | `Clipboard/ClipboardPanel.qml` | Launcher-style panel; IPC targets `clipboard` (panel) and `cliphistory` (`clear`) |
 | `Services/Emoji.qml` + `EmojiPicker/EmojiPicker.qml` | Emoji picker (emoji key = `XF86Launch2`, Mod+.): every fully-qualified emoji in `emoji-test.txt`, found through `XDG_DATA_DIRS`, grouped as Unicode groups them ("Component" dropped). Single skin-tone variants hang off their base as `tones` (`Settings.emojiSkinTone`, the swatches at the bottom right); two-tone ones are dropped. Search: every word in the name, names starting with the query first. Enter types it with `wtype` after closing (200 ms, like the clipboard paste) without touching the clipboard; Shift+Enter or right-click copies with `wl-copy`. Recents (`Settings.emojiRecent`, 30) and skin tone are in state.json. Arrows always move the grid, Tab/Shift+Tab the category. IPC target `emoji` |
@@ -147,11 +147,18 @@ rows emit `clicked` and the code that uses them does the outer work.
   ids when grouped), and each delegate looks up `Niri.windows[id]`. niri sends
   new JSON objects on every change, so keying by object would rebuild every
   delegate (and lose hover state) whenever a title changes.
-- **Better Running Apps is a near-literal port of Taylor's old plugin of that
-  name** (the original is in git history under `dot_config/dms/plugins/`). It keeps the same width
-  math, with one addition: `Bar.qml` passes the bar's real free space in as
-  `allottedPrimarySize`. Only the horizontal layout was ported. Its plugin
+- **Better Running Apps started as a port of Taylor's old plugin of that
+  name** (the original is in git history under `dot_config/dms/plugins/`). `Bar.qml` passes the bar's real free space in as
+  `allottedPrimarySize`. Each pill is as wide as its title needs, up to
+  `runningAppsFullTitleWidth`; when space runs out the longest titles shrink
+  first (`titleCapFor`), then all go icon-only. Only the horizontal layout was ported. Its plugin
   settings are `Settings.runningApps*`, on the settings window's Taskbar page.
+- **The bar's buttons look like Windows 11's** (Taylor's choice from mockups,
+  2027-01): rounded 6px highlights drawn inside each widget
+  (`Theme.barHighlight*`) in neutral grey, not the panels' primary tint; the
+  dock's round dot under each app's icon, a `primary` pill for the focused one; cut-off titles
+  fade out (a `MultiEffect` mask, so the strip starts on a whole physical
+  pixel to stay sharp). The dock keeps its own look.
 - **Better Clock is ported from Taylor's old plugin of that name**
   (horizontal only). Its click emits
   `clockClicked`.
@@ -260,10 +267,10 @@ rows emit `clicked` and the code that uses them does the outer work.
   (scale 1.875), by capturing both with grim and comparing column extents.
   Sizes snap to physical pixels: widget 26.67 / bar 37.33 (50 / 70 px), so
   text is 12px and control-center icons 16px; widget padding is 6 ×
-  widgetThickness / 30 (5.33); 4px end margins; Text.NativeRendering for text
+  widgetThickness / 30 (5.33), or `Theme.barButtonPadding` (7) for the battery,
+  status icons and clock; 4px end margins; Text.NativeRendering for text
   and icons. The right-side widgets and the running-app pills
-  sit edge to edge (no gaps); a pill's icon and title sit `contentShift`
-  further in to make up for it; two 1px
+  sit edge to edge (no gaps in what's clickable); two 1px
   offsets in `Bar.qml` are measured values (commented). The workspace pills: active
   1.05×, inactive 0.7×, height 0.5× widget thickness, spacing 8.
 - **The tray is collapsed behind a chevron** (`Config.collapseTray`),
