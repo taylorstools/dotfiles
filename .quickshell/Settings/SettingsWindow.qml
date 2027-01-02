@@ -1161,7 +1161,9 @@ Scope {
                                                 wheelChanges: false
                                                 Layout.preferredWidth: 200
                                                 value: Settings.lockScale - 0.5
+                                                // 5% a key press, but 1% when dragged.
                                                 steps: 20
+                                                snap: false
                                                 onMoved: v => Settings.lockScale = Math.round(50 + v * 100) / 100
                                             }
                                             ValueText {

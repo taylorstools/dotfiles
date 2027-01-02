@@ -107,6 +107,13 @@ Singleton {
         batteryScreen = null;
     }
 
+    // Every centred panel (they close when centerPanel changes), flyout and menu.
+    function closeAll() {
+        centerPanel = "";
+        closeFlyouts();
+        closeContextMenu();
+    }
+
     // The power menu (PowerMenu/PowerMenu.qml) opens on this.
     signal powerMenuRequested
 }

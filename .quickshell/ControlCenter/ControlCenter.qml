@@ -443,6 +443,7 @@ Scope {
                                 id: brightnessSlider
                                 Layout.fillWidth: true
                                 value: Brightness.value
+                                snap: false
                                 onMoved: v => Brightness.set(v)
                             }
 
@@ -481,6 +482,7 @@ Scope {
                                 id: volumeSlider
                                 Layout.fillWidth: true
                                 value: root.audio ? root.audio.volume : 0
+                                snap: false
                                 opacity: root.audio && root.audio.muted ? 0.5 : 1
                                 onMoved: v => {
                                     if (!root.audio)

@@ -5,7 +5,9 @@ import qs.Common
 // fires with each new value from a drag, click, scroll or key. Clicking it
 // (or Tab) gives it focus; then Left/Right (or Down/Up) move one step,
 // Page Down/Page Up ten, Home/End to the ends. Set `steps` to how many units
-// the setting has across the range, so one key press is one unit. With
+// the setting has across the range, so one key press is one unit; a
+// drag jumps between them too, so the knob moves with the number beside it
+// (`snap: false` slides freely). With
 // `wheelChanges` off the wheel scrolls whatever is under the slider instead
 // (the settings window's pages, where scrolling down shouldn't change things).
 Item {
@@ -13,6 +15,7 @@ Item {
 
     property real value: 0
     property int steps: 100
+    property bool snap: true
     property bool wheelChanges: true
     readonly property bool dragging: mouse.pressed
     property real _dragValue: 0
@@ -91,7 +94,9 @@ Item {
         id: mouse
 
         function update(x) {
-            root._dragValue = Math.max(0, Math.min(1, (x - root.knobSize / 2) / (root.width - root.knobSize)));
+            const v = Math.max(0, Math.min(1, (x - root.knobSize / 2) / (root.width - root.knobSize)));
+            const s = Math.max(1, root.steps);
+            root._dragValue = root.snap ? Math.round(v * s) / s : v;
             root.moved(root._dragValue);
         }
 

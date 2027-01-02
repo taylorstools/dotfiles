@@ -77,9 +77,10 @@ Scope {
     Connections {
         target: Niri
         function onOverviewOpenChanged() {
-            // Super with the launcher open swaps it for the overview.
-            if (Niri.overviewOpen && Popouts.centerPanel === "launcher")
-                Popouts.centerPanel = "";
+            // Super with a panel open swaps it for the overview. Ones opened
+            // from the overview stay.
+            if (Niri.overviewOpen)
+                Popouts.closeAll();
         }
     }
 
