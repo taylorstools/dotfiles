@@ -26,7 +26,6 @@ Item {
     property var parentScreen: null
     property real barThickness: Theme.barThickness
     property real widgetThickness: Theme.widgetThickness
-    property var hoveredItem: null
 
     // Free space the bar can give this widget. <= 0 means "unknown".
     property real allottedPrimarySize: 0
@@ -197,6 +196,7 @@ Item {
     }
 
     Row {
+        id: strip
         anchors.left: parent.left
         anchors.leftMargin: Theme.snap(root.stripX + root.horizontalPadding) - root.stripX
         anchors.verticalCenter: parent.verticalCenter
@@ -218,11 +218,9 @@ Item {
                 readonly property string windowTitle: root.titleOf(windowData)
                 readonly property int groupCount: isGrouped && groupData ? groupData.windows.length : 1
                 readonly property string appName: Apps.nameFor(appId)
-                readonly property string tooltipText: {
-                    if (isGrouped && groupCount > 1)
-                        return appName + " (" + groupCount + " windows)";
-                    return appName + (windowTitle ? " • " + windowTitle : "");
-                }
+                // For WindowPreview: its windows, and its middle on the screen.
+                readonly property var previewWindows: isGrouped ? (groupData?.windows ?? []) : (windowData ? [windowData] : [])
+                readonly property real previewX: root.stripX + strip.anchors.leftMargin + x + width / 2
                 readonly property real visualWidth: root.pillWidth
 
                 implicitWidth: visualWidth
@@ -383,29 +381,26 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onClicked: mouse => {
+                        // Out of the way until the pointer comes back.
+                        preview.hide();
                         if (mouse.button === Qt.LeftButton) {
                             delegateItem.activate();
                         } else if (mouse.button === Qt.RightButton) {
-                            root.hoveredItem = null;
                             root.openMenu(delegateItem.windowData, delegateItem.mapToItem(null, delegateItem.width / 2, 0).x);
                         } else if (mouse.button === Qt.MiddleButton && delegateItem.windowData) {
                             Niri.closeWindow(delegateItem.windowData.id);
                         }
                     }
-                    onEntered: root.hoveredItem = delegateItem
-                    onExited: {
-                        if (root.hoveredItem === delegateItem)
-                            root.hoveredItem = null;
-                    }
-                }
-
-                Tooltip {
-                    target: delegateItem
-                    text: delegateItem.tooltipText
-                    shown: root.hoveredItem === delegateItem
+                    onEntered: preview.enter(delegateItem)
+                    onExited: preview.leave(delegateItem)
                 }
             }
         }
+    }
+
+    WindowPreview {
+        id: preview
+        screen: root.parentScreen
     }
 
     // Right-click menu above the bar, centred on the window's pill (`centerX`):

@@ -149,5 +149,6 @@
     "wallpaperChangeInterval": 15,
     "wallpaperFadeDuration": 500,
     "wallpaperFolder": "/home/taylor/Wallpapers/wallpapers",
+    "windowPreviewSize": 180,
     "windowsCommand": "$HOME/scripts/refind_boot-to-windows.sh"
 }

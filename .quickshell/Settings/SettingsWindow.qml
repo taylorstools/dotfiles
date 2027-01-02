@@ -113,6 +113,7 @@ Scope {
         { "page": "taskbar", "label": "Larger app icons", "terms": "running apps icon size big" },
         { "page": "taskbar", "label": "Current workspace only", "terms": "running apps windows filter" },
         { "page": "taskbar", "label": "Group windows by app", "terms": "running apps combine count badge" },
+        { "page": "taskbar", "label": "Window preview size", "terms": "running apps hover thumbnail picture screenshot width bigger" },
         { "page": "taskbar", "label": "Max bar coverage", "terms": "running apps width percent shrink labels" },
         { "page": "taskbar", "label": "Hard width cap", "terms": "running apps max width pixels limit" },
         { "page": "taskbar", "label": "Full label width", "terms": "running apps title width" },
@@ -1596,6 +1597,21 @@ Scope {
                                             Toggle {
                                                 checked: Settings.runningAppsGroupByApp
                                                 onToggled: Settings.runningAppsGroupByApp = !Settings.runningAppsGroupByApp
+                                            }
+                                        }
+
+                                        SettingRow {
+                                            label: "Window preview size"
+                                            description: "Width of the picture shown when you hover an app. Tall windows come out narrower."
+                                            StyledSlider {
+                                                wheelChanges: false
+                                                Layout.preferredWidth: 200
+                                                value: (Settings.windowPreviewSize - 160) / 320
+                                                steps: 32
+                                                onMoved: v => Settings.windowPreviewSize = 160 + Math.round(v * 32) * 10
+                                            }
+                                            ValueText {
+                                                text: Settings.windowPreviewSize + " px"
                                             }
                                         }
 

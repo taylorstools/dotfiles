@@ -164,6 +164,7 @@ Singleton {
             "runningAppsFullTitleWidth": 120,
             "runningAppsMinTitleWidth": 32,
             "runningAppsReservedWidth": 300,
+            "windowPreviewSize": 240,
             // The dock and its pinned apps (desktop entry ids).
             "dockEnabled": true,
             "dockPosition": "left",
@@ -239,6 +240,7 @@ Singleton {
     property alias runningAppsFullTitleWidth: adapter.runningAppsFullTitleWidth
     property alias runningAppsMinTitleWidth: adapter.runningAppsMinTitleWidth
     property alias runningAppsReservedWidth: adapter.runningAppsReservedWidth
+    property alias windowPreviewSize: adapter.windowPreviewSize
     property alias dockEnabled: adapter.dockEnabled
     property alias dockPosition: adapter.dockPosition
     property alias dockAutoHide: adapter.dockAutoHide
@@ -333,6 +335,7 @@ Singleton {
             property int runningAppsFullTitleWidth: root.defaults.runningAppsFullTitleWidth
             property int runningAppsMinTitleWidth: root.defaults.runningAppsMinTitleWidth
             property int runningAppsReservedWidth: root.defaults.runningAppsReservedWidth
+            property int windowPreviewSize: root.defaults.windowPreviewSize
             property bool dockEnabled: root.defaults.dockEnabled
             property string dockPosition: root.defaults.dockPosition
             property bool dockAutoHide: root.defaults.dockAutoHide
